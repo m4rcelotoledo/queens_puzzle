@@ -200,7 +200,7 @@ export default function AppHeader({
                     id="account-menu"
                     role="menu"
                     aria-labelledby="account-menu-button"
-                    className="absolute right-0 z-50 mt-2 min-w-[220px] rounded-xl border border-gray-200 bg-white py-3 shadow-lg dark:border-gray-600 dark:bg-gray-800"
+                    className="absolute right-0 z-50 mt-2 min-w-55 rounded-xl border border-gray-200 bg-white py-3 shadow-lg dark:border-gray-600 dark:bg-gray-800"
                   >
                     <div className="flex flex-col gap-3 px-3">
                       <div className="flex items-center justify-between gap-3">
