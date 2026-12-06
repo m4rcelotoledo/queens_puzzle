@@ -174,6 +174,9 @@ export default defineConfig(({ mode }) => {
       },
       reporters: ["default", ["junit", { outputFile: "./coverage/junit.xml" }]],
       pool: "forks",
+      // Node >= 25 exposes a native (file-backed) localStorage global that shadows jsdom's
+      // Storage and is undefined without --localstorage-file. Disable it in test workers.
+      execArgv: ["--no-experimental-webstorage"],
     },
   };
 });
