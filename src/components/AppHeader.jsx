@@ -1,13 +1,13 @@
-import React, { useState, useRef, useLayoutEffect, useEffect } from 'react';
-import AppBranding from './AppBranding';
-import DarkModeToggle from './DarkModeToggle';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useState, useRef, useLayoutEffect, useEffect } from "react";
+import AppBranding from "./AppBranding";
+import DarkModeToggle from "./DarkModeToggle";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 /** Max width (px) below which the mobile header stacks actions under the title. */
 export const MOBILE_STACKED_BREAKPOINT_PX = 420;
 
 /** Inline SVG — door + arrow (logout), stroke style aligned with DarkModeToggle icons. */
-export function LogoutDoorIcon({ className = '' }) {
+export function LogoutDoorIcon({ className = "" }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -27,7 +27,7 @@ export function LogoutDoorIcon({ className = '' }) {
   );
 }
 
-function HamburgerIcon({ className = '' }) {
+function HamburgerIcon({ className = "" }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -57,15 +57,18 @@ export default function AppHeader({
   setIsDarkMode,
   onLogout,
 }) {
-  const isMdUp = useMediaQuery('(min-width: 768px)');
+  const isMdUp = useMediaQuery("(min-width: 768px)");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [useStackedMobile, setUseStackedMobile] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= MOBILE_STACKED_BREAKPOINT_PX
+  const [useStackedMobile, setUseStackedMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.innerWidth > 0 &&
+      window.innerWidth <= MOBILE_STACKED_BREAKPOINT_PX,
   );
   const mobileMeasureRef = useRef(null);
   const menuWrapRef = useRef(null);
 
-  const displayName = user?.displayName || 'Usuário';
+  const displayName = user?.displayName || "Usuário";
   const photoUrl = user?.photoURL;
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export default function AppHeader({
     if (isMdUp) return undefined;
 
     const el = mobileMeasureRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
 
     const ro = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect?.width ?? 0;
@@ -95,10 +98,10 @@ export default function AppHeader({
   useEffect(() => {
     if (!menuOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === "Escape") setMenuOpen(false);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
   useEffect(() => {
@@ -108,17 +111,22 @@ export default function AppHeader({
         setMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
 
   const logoutIconOnlyClass =
-    'inline-flex h-10 w-10 items-center justify-center rounded-full bg-gray-200 text-indigo-600 dark:bg-gray-700 dark:text-indigo-400';
+    "inline-flex h-10 w-10 items-center justify-center rounded-full bg-gray-200 text-indigo-600 dark:bg-gray-700 dark:text-indigo-400";
 
   const desktopLogout = (
-    <button type="button" onClick={onLogout} className={logoutIconOnlyClass} aria-label="Sair">
+    <button
+      type="button"
+      onClick={onLogout}
+      className={logoutIconOnlyClass}
+      aria-label="Sair"
+    >
       <LogoutDoorIcon className="h-5 w-5 shrink-0" />
     </button>
   );
@@ -138,7 +146,10 @@ export default function AppHeader({
         <div className="flex items-center justify-between gap-4">
           <AppBranding />
           <div className="flex shrink-0 items-center space-x-4">
-            <DarkModeToggle isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
+            <DarkModeToggle
+              isDarkMode={isDarkMode}
+              setIsDarkMode={setIsDarkMode}
+            />
             <div className="flex items-center space-x-2">
               {avatar}
               {desktopLogout}
@@ -147,78 +158,91 @@ export default function AppHeader({
         </div>
       ) : (
         <div ref={mobileMeasureRef}>
-        {useStackedMobile ? (
-          <div className="flex flex-col gap-3">
-            <AppBranding compactTitle centered />
-            <div className="flex flex-wrap items-center justify-center gap-3 border-t border-gray-200 pt-3 dark:border-gray-700">
-              <DarkModeToggle isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
-              {avatar}
-              <button type="button" onClick={onLogout} className={logoutIconOnlyClass} aria-label="Sair">
-                <LogoutDoorIcon className="h-5 w-5 shrink-0" />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <AppBranding compactTitle />
-            </div>
-            <div className="relative shrink-0 pt-1" ref={menuWrapRef}>
-              <button
-                type="button"
-                id="account-menu-button"
-                aria-expanded={menuOpen}
-                aria-haspopup="true"
-                aria-controls="account-menu"
-                onClick={() => setMenuOpen((o) => !o)}
-                className="rounded-lg p-2 text-gray-700 hover:bg-gray-200 dark:text-gray-200 dark:hover:bg-gray-700"
-                aria-label="Menu da conta"
-              >
-                <HamburgerIcon className="h-6 w-6" />
-              </button>
-              {menuOpen && (
-                <div
-                  id="account-menu"
-                  role="menu"
-                  aria-labelledby="account-menu-button"
-                  className="absolute right-0 z-50 mt-2 min-w-[220px] rounded-xl border border-gray-200 bg-white py-3 shadow-lg dark:border-gray-600 dark:bg-gray-800"
+          {useStackedMobile ? (
+            <div className="flex flex-col gap-3">
+              <AppBranding compactTitle centered />
+              <div className="flex flex-wrap items-center justify-center gap-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+                <DarkModeToggle
+                  isDarkMode={isDarkMode}
+                  setIsDarkMode={setIsDarkMode}
+                />
+                {avatar}
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className={logoutIconOnlyClass}
+                  aria-label="Sair"
                 >
-                  <div className="flex flex-col gap-3 px-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">Tema</span>
-                      <DarkModeToggle isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
-                    </div>
-                    <div className="flex items-center gap-2 border-t border-gray-100 pt-3 dark:border-gray-700">
-                      <img
-                        src={photoUrl}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="h-10 w-10 shrink-0 rounded-full bg-gray-200 dark:bg-gray-600"
-                      />
-                      <span className="min-w-0 truncate text-sm font-medium text-gray-800 dark:text-gray-100">
-                        {displayName}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="flex w-full justify-center border-t border-gray-100 pt-3 dark:border-gray-700"
-                      aria-label="Sair"
-                      onClick={() => {
-                        closeMenu();
-                        onLogout();
-                      }}
-                    >
-                      <span className={logoutIconOnlyClass}>
-                        <LogoutDoorIcon className="h-5 w-5 shrink-0" />
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              )}
+                  <LogoutDoorIcon className="h-5 w-5 shrink-0" />
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <AppBranding compactTitle />
+              </div>
+              <div className="relative shrink-0 pt-1" ref={menuWrapRef}>
+                <button
+                  type="button"
+                  id="account-menu-button"
+                  aria-expanded={menuOpen}
+                  aria-haspopup="true"
+                  aria-controls="account-menu"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className="rounded-lg p-2 text-gray-700 hover:bg-gray-200 dark:text-gray-200 dark:hover:bg-gray-700"
+                  aria-label="Menu da conta"
+                >
+                  <HamburgerIcon className="h-6 w-6" />
+                </button>
+                {menuOpen && (
+                  <div
+                    id="account-menu"
+                    role="menu"
+                    aria-labelledby="account-menu-button"
+                    className="absolute right-0 z-50 mt-2 min-w-[220px] rounded-xl border border-gray-200 bg-white py-3 shadow-lg dark:border-gray-600 dark:bg-gray-800"
+                  >
+                    <div className="flex flex-col gap-3 px-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          Tema
+                        </span>
+                        <DarkModeToggle
+                          isDarkMode={isDarkMode}
+                          setIsDarkMode={setIsDarkMode}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 border-t border-gray-100 pt-3 dark:border-gray-700">
+                        <img
+                          src={photoUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 shrink-0 rounded-full bg-gray-200 dark:bg-gray-600"
+                        />
+                        <span className="min-w-0 truncate text-sm font-medium text-gray-800 dark:text-gray-100">
+                          {displayName}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="flex w-full justify-center border-t border-gray-100 pt-3 dark:border-gray-700"
+                        aria-label="Sair"
+                        onClick={() => {
+                          closeMenu();
+                          onLogout();
+                        }}
+                      >
+                        <span className={logoutIconOnlyClass}>
+                          <LogoutDoorIcon className="h-5 w-5 shrink-0" />
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </header>

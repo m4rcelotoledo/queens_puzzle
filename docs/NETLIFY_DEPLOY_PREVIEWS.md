@@ -20,6 +20,7 @@ Quando você abre um Pull Request, o Netlify automaticamente cria uma URL de pre
    - Seção **Authorized domains**
 
 3. **Adicione os seguintes domínios:**
+
    ```
    localhost                     # Desenvolvimento local
    queens-puzzle.netlify.app     # Produção
@@ -38,6 +39,7 @@ Quando você abre um Pull Request, o Netlify automaticamente cria uma URL de pre
    - **Site configuration** → **Environment variables**
 
 3. **Verifique as seguintes variáveis:**
+
    ```
    VITE_FIREBASE_API_KEY
    VITE_FIREBASE_AUTH_DOMAIN
@@ -69,6 +71,7 @@ Quando você abre um Pull Request, o Netlify automaticamente cria uma URL de pre
 **Causa:** O domínio do deploy preview não está autorizado no Firebase.
 
 **Solução:**
+
 - Verifique se `*.netlify.app` está na lista de domínios autorizados
 - Aguarde alguns minutos para o Firebase propagar as mudanças
 - Limpe o cache do navegador e tente novamente
@@ -78,6 +81,7 @@ Quando você abre um Pull Request, o Netlify automaticamente cria uma URL de pre
 **Causa:** As variáveis de ambiente não estão configuradas para Deploy Previews.
 
 **Solução:**
+
 1. Vá para Netlify → Site configuration → Environment variables
 2. Para cada variável do Firebase, certifique-se que **Deploy Previews** está marcado
 3. Faça um novo commit para triggerar um novo build
@@ -87,6 +91,7 @@ Quando você abre um Pull Request, o Netlify automaticamente cria uma URL de pre
 **Causa:** Pode ser um problema de cache ou configuração de cookies.
 
 **Solução:**
+
 1. Abra o console do navegador (F12)
 2. Verifique se há erros relacionados ao Firebase
 3. Tente em uma aba anônima/privada

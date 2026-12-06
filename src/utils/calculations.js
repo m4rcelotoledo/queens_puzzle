@@ -14,11 +14,13 @@ export const calculatePlayerStats = (playerName, scores) => {
   let gameCount = 0;
   const timeHistory = [];
 
-  Object.values(scores).forEach(dayScore => {
+  Object.values(scores).forEach((dayScore) => {
     if (!dayScore.results) return;
 
-    const sortedDay = [...dayScore.results].sort((a, b) => a.totalTime - b.totalTime);
-    const playerResult = sortedDay.find(p => p.name === playerName);
+    const sortedDay = [...dayScore.results].sort(
+      (a, b) => a.totalTime - b.totalTime,
+    );
+    const playerResult = sortedDay.find((p) => p.name === playerName);
 
     if (playerResult && playerResult.totalTime > 0) {
       const rank = sortedDay.indexOf(playerResult) + 1;
@@ -29,8 +31,11 @@ export const calculatePlayerStats = (playerName, scores) => {
       totalTime += playerResult.totalTime;
       gameCount++;
       timeHistory.push({
-        date: new Date(dayScore.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-        time: playerResult.totalTime
+        date: new Date(dayScore.date + "T12:00:00").toLocaleDateString(
+          "pt-BR",
+          { day: "2-digit", month: "2-digit" },
+        ),
+        time: playerResult.totalTime,
       });
     }
   });
@@ -39,9 +44,13 @@ export const calculatePlayerStats = (playerName, scores) => {
     name: playerName,
     wins,
     podiums,
-    bestTime: bestTime === Infinity ? 'N/A' : bestTime,
-    avgTime: gameCount > 0 ? (totalTime / gameCount).toFixed(0) : 'N/A',
-    timeHistory: timeHistory.sort((a,b) => new Date(a.date.split('/').reverse().join('-')) - new Date(b.date.split('/').reverse().join('-'))),
+    bestTime: bestTime === Infinity ? "N/A" : bestTime,
+    avgTime: gameCount > 0 ? (totalTime / gameCount).toFixed(0) : "N/A",
+    timeHistory: timeHistory.sort(
+      (a, b) =>
+        new Date(a.date.split("/").reverse().join("-")) -
+        new Date(b.date.split("/").reverse().join("-")),
+    ),
   };
 };
 
@@ -51,7 +60,11 @@ export const calculatePlayerStats = (playerName, scores) => {
  * @returns {Array} Array of ordered players
  */
 export const calculateDailyPodium = (dayScore) => {
-  if (!dayScore || !dayScore.results || dayScore.results.every(r => r.totalTime === 0)) {
+  if (
+    !dayScore ||
+    !dayScore.results ||
+    dayScore.results.every((r) => r.totalTime === 0)
+  ) {
     return null;
   }
 
@@ -83,14 +96,8 @@ export const calculateDailyPodium = (dayScore) => {
  * @returns {Array} Array of ordered players
  */
 export const calculateWeeklyPodium = (players, scores, selectedDate) => {
-  const MILLISECONDS_PER_MINUTE = 60000;
   const DAYS_IN_WEEK = 7;
   const SUNDAY_DAY_OF_WEEK = 0;
-  const MONDAY_DAY_OF_WEEK = 1;
-
-  // Constants for Monday calculation
-  const DAYS_TO_SUNDAY = -6;  // Days to subtract when current day is Sunday
-  const DAYS_TO_MONDAY = 1;   // Days to subtract for other days of the week
 
   if (!players) return null;
 
@@ -105,20 +112,30 @@ export const calculateWeeklyPodium = (players, scores, selectedDate) => {
   startOfWeek.setDate(startOfWeek.getDate() - daysToSubtract);
 
   const weeklyWins = players.reduce((acc, name) => ({ ...acc, [name]: 0 }), {});
-  const weeklyTimes = players.reduce((acc, name) => ({ ...acc, [name]: 0 }), {});
-  const weeklyGames = players.reduce((acc, name) => ({ ...acc, [name]: 0 }), {});
+  const weeklyTimes = players.reduce(
+    (acc, name) => ({ ...acc, [name]: 0 }),
+    {},
+  );
+  const weeklyGames = players.reduce(
+    (acc, name) => ({ ...acc, [name]: 0 }),
+    {},
+  );
   const weeklyActivePlayers = new Set(); // Track players who have played at least once
 
   for (let i = 0; i < DAYS_IN_WEEK; i++) {
     const currentDate = new Date(startOfWeek);
     currentDate.setDate(startOfWeek.getDate() + i);
     const y = currentDate.getFullYear();
-    const m = String(currentDate.getMonth() + 1).padStart(2, '0');
-    const d = String(currentDate.getDate()).padStart(2, '0');
+    const m = String(currentDate.getMonth() + 1).padStart(2, "0");
+    const d = String(currentDate.getDate()).padStart(2, "0");
     const currentDateString = `${y}-${m}-${d}`;
     const dayScore = scores[currentDateString];
 
-    if (dayScore && dayScore.results && dayScore.results.some(r => r.totalTime > 0)) {
+    if (
+      dayScore &&
+      dayScore.results &&
+      dayScore.results.some((r) => r.totalTime > 0)
+    ) {
       const sortedDay = [...dayScore.results].sort((a, b) => {
         // 1. Players with time > 0 are in front of those with time = 0
         if (a.totalTime > 0 && b.totalTime === 0) return -1;
@@ -145,7 +162,7 @@ export const calculateWeeklyPodium = (players, scores, selectedDate) => {
       }
 
       // Sum the time of all players with valid times (totalTime > 0)
-      dayScore.results.forEach(result => {
+      dayScore.results.forEach((result) => {
         if (result.totalTime > 0) {
           weeklyTimes[result.name] += result.totalTime;
           weeklyGames[result.name] += 1; // Count games played
@@ -157,7 +174,9 @@ export const calculateWeeklyPodium = (players, scores, selectedDate) => {
   }
 
   // Include all players who have played at least once in the week
-  const activePlayers = players.filter(player => weeklyActivePlayers.has(player));
+  const activePlayers = players.filter((player) =>
+    weeklyActivePlayers.has(player),
+  );
 
   return Object.entries(weeklyWins)
     .filter(([name]) => activePlayers.includes(name)) // Only include active players
@@ -165,7 +184,7 @@ export const calculateWeeklyPodium = (players, scores, selectedDate) => {
       name,
       wins,
       totalTime: weeklyTimes[name],
-      gamesPlayed: weeklyGames[name]
+      gamesPlayed: weeklyGames[name],
     }))
     .sort((a, b) => {
       // 1. Order by score (highest first)
@@ -204,14 +223,23 @@ export const calculateMonthlyPodium = (players, scores, selectedDate) => {
 
   const year = selectedDate.getFullYear();
   const month = selectedDate.getMonth();
-  const monthlyWins = players.reduce((acc, name) => ({ ...acc, [name]: 0 }), {});
-  const monthlyTimes = players.reduce((acc, name) => ({ ...acc, [name]: 0 }), {});
-  const monthlyGames = players.reduce((acc, name) => ({ ...acc, [name]: 0 }), {});
+  const monthlyWins = players.reduce(
+    (acc, name) => ({ ...acc, [name]: 0 }),
+    {},
+  );
+  const monthlyTimes = players.reduce(
+    (acc, name) => ({ ...acc, [name]: 0 }),
+    {},
+  );
+  const monthlyGames = players.reduce(
+    (acc, name) => ({ ...acc, [name]: 0 }),
+    {},
+  );
 
-  Object.values(scores).forEach(score => {
-    const scoreDate = new Date(score.date + 'T12:00:00');
+  Object.values(scores).forEach((score) => {
+    const scoreDate = new Date(score.date + "T12:00:00");
     if (scoreDate.getFullYear() === year && scoreDate.getMonth() === month) {
-      if (score.results && !score.results.every(r => r.totalTime === 0)) {
+      if (score.results && !score.results.every((r) => r.totalTime === 0)) {
         const sortedDay = [...score.results].sort((a, b) => {
           // 1. Players with time > 0 are in front of those with time = 0
           if (a.totalTime > 0 && b.totalTime === 0) return -1;
@@ -232,12 +260,15 @@ export const calculateMonthlyPodium = (players, scores, selectedDate) => {
         });
         const winner = sortedDay[0];
         if (winner && winner.totalTime > 0) {
-          const weight = score.dayOfWeek === SUNDAY_DAY_OF_WEEK ? SUNDAY_WEIGHT : WEEKDAY_WEIGHT;
+          const weight =
+            score.dayOfWeek === SUNDAY_DAY_OF_WEEK
+              ? SUNDAY_WEIGHT
+              : WEEKDAY_WEIGHT;
           monthlyWins[winner.name] += weight;
         }
 
         // Sum the time of players with totalTime > 0 (not just wins)
-        score.results.forEach(result => {
+        score.results.forEach((result) => {
           if (result.totalTime > 0) {
             monthlyTimes[result.name] += result.totalTime;
             monthlyGames[result.name] += 1; // Count games played
@@ -252,7 +283,7 @@ export const calculateMonthlyPodium = (players, scores, selectedDate) => {
       name,
       wins,
       totalTime: monthlyTimes[name],
-      gamesPlayed: monthlyGames[name]
+      gamesPlayed: monthlyGames[name],
     }))
     .sort((a, b) => {
       // 1. Order by score (highest first)
@@ -282,13 +313,13 @@ export const calculateMonthlyPodium = (players, scores, selectedDate) => {
  * @returns {boolean} If there is at least one valid time
  */
 export const validateTimes = (times, isSunday) => {
-  const results = Object.values(times).map(timeData => {
+  const results = Object.values(times).map((timeData) => {
     const time = Number(timeData?.time || 0);
     const bonusTime = isSunday ? Number(timeData?.bonusTime || 0) : 0;
     return time + bonusTime;
   });
 
-  return results.some(totalTime => totalTime > 0);
+  return results.some((totalTime) => totalTime > 0);
 };
 
 /**
@@ -298,22 +329,26 @@ export const validateTimes = (times, isSunday) => {
  */
 export const getWeekRange = (selectedDate) => {
   if (!selectedDate || !(selectedDate instanceof Date)) {
-    return '';
+    return "";
   }
 
   // Constants for week calculation
   const SUNDAY_DAY_OF_WEEK = 0;
-  const DAYS_TO_SUNDAY = -6;  // Days to subtract when current day is Sunday
-  const DAYS_TO_MONDAY = 1;   // Days to subtract for other days of the week
+  const DAYS_TO_SUNDAY = -6; // Days to subtract when current day is Sunday
+  const DAYS_TO_MONDAY = 1; // Days to subtract for other days of the week
   const DAYS_IN_WEEK = 7;
 
   const monday = new Date(selectedDate);
   const day = monday.getDay();
-  const diff = monday.getDate() - day + (day === SUNDAY_DAY_OF_WEEK ? DAYS_TO_SUNDAY : DAYS_TO_MONDAY);
+  const diff =
+    monday.getDate() -
+    day +
+    (day === SUNDAY_DAY_OF_WEEK ? DAYS_TO_SUNDAY : DAYS_TO_MONDAY);
   monday.setDate(diff);
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + (DAYS_IN_WEEK - 1));
-  const format = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const format = (d) =>
+    d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   return `${format(monday)} - ${format(sunday)}`;
 };
 
@@ -324,7 +359,10 @@ export const getWeekRange = (selectedDate) => {
  */
 export const getMonthName = (selectedDate) => {
   if (!selectedDate || !(selectedDate instanceof Date)) {
-    return '';
+    return "";
   }
-  return selectedDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return selectedDate.toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
 };

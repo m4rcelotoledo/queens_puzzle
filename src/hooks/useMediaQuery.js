@@ -1,14 +1,14 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react";
 
 function subscribe(query, onStoreChange) {
-  if (typeof window === 'undefined') return () => {};
+  if (typeof window === "undefined") return () => {};
   const mq = window.matchMedia(query);
-  mq.addEventListener('change', onStoreChange);
-  return () => mq.removeEventListener('change', onStoreChange);
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
 }
 
 function getSnapshot(query) {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === "undefined") return false;
   return window.matchMedia(query).matches;
 }
 
@@ -20,6 +20,6 @@ export function useMediaQuery(query) {
   return useSyncExternalStore(
     (onStoreChange) => subscribe(query, onStoreChange),
     () => getSnapshot(query),
-    () => false
+    () => false,
   );
 }

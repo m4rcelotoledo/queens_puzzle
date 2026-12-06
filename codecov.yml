@@ -1,0 +1,45 @@
+coverage:
+  status:
+    project:
+      default:
+        # Local thresholds (vite.config.js) enforce >= 95% statements/lines/functions
+        target: 95%
+        threshold: 1%
+    patch:
+      default:
+        target: 90%
+        threshold: 5%
+
+ignore:
+  # Entry point and screens excluded from local coverage (see vite.config.js)
+  - "src/main.jsx"
+  - "src/components/LoadingScreen.jsx"
+  - "src/components/LoginScreen.jsx"
+
+  # Test setup
+  - "src/setupVitest.js"
+
+  # Configuration files
+  - "vite.config.js"
+  - "postcss.config.js"
+  - "eslint.config.js"
+
+  # Cloud Functions (own package, tested separately)
+  - "functions/**"
+
+  # Assets, build and distribution
+  - "public/**"
+  - "index.html"
+  - "dist/**"
+  - "coverage/**"
+  - "node_modules/**"
+
+comment:
+  layout: "header,diff,files,footer"
+  behavior: default
+  require_changes: false
+  require_base: false
+  require_head: true
+
+github_checks:
+  annotations: true

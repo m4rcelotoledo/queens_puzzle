@@ -1,13 +1,15 @@
 // Web Audio API Synthesizer para Micro-interações sem dependências externas
 
 let sharedCtx = null;
-export const __resetSharedCtx = () => { sharedCtx = null; };
+export const __resetSharedCtx = () => {
+  sharedCtx = null;
+};
 
 function getAudioContext() {
   if (!sharedCtx) {
     sharedCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
-  if (sharedCtx.state === 'suspended') {
+  if (sharedCtx.state === "suspended") {
     sharedCtx.resume();
   }
   return sharedCtx;
@@ -22,7 +24,7 @@ export function playClickSound() {
     osc.connect(gainNode);
     gainNode.connect(ctx.destination);
 
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(600, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 0.05);
 
@@ -32,7 +34,7 @@ export function playClickSound() {
 
     osc.start(ctx.currentTime);
     osc.stop(ctx.currentTime + 0.1);
-  } catch (e) {
+  } catch {
     // Ignore audio errors
   }
 }
@@ -46,7 +48,7 @@ export function playSuccessSound() {
     osc.connect(gainNode);
     gainNode.connect(ctx.destination);
 
-    osc.type = 'sine';
+    osc.type = "sine";
 
     osc.frequency.setValueAtTime(440, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1);
@@ -57,26 +59,28 @@ export function playSuccessSound() {
 
     osc.start(ctx.currentTime);
     osc.stop(ctx.currentTime + 0.2);
-  } catch (e) {}
+  } catch {
+    // Ignore audio errors
+  }
 }
 
 export function playFanfareSound() {
   try {
     const ctx = getAudioContext();
     const notes = [
-      { f: 523.25, time: 0, dur: 0.1 },     // C5
-      { f: 659.25, time: 0.15, dur: 0.1 },  // E5
-      { f: 783.99, time: 0.3, dur: 0.4 }    // G5
+      { f: 523.25, time: 0, dur: 0.1 }, // C5
+      { f: 659.25, time: 0.15, dur: 0.1 }, // E5
+      { f: 783.99, time: 0.3, dur: 0.4 }, // G5
     ];
 
-    notes.forEach(note => {
+    notes.forEach((note) => {
       const osc = ctx.createOscillator();
       const gainNode = ctx.createGain();
 
       osc.connect(gainNode);
       gainNode.connect(ctx.destination);
 
-      osc.type = 'triangle';
+      osc.type = "triangle";
       osc.frequency.value = note.f;
 
       const startTime = ctx.currentTime + note.time;
@@ -87,5 +91,7 @@ export function playFanfareSound() {
       osc.start(startTime);
       osc.stop(startTime + note.dur + 0.1);
     });
-  } catch (e) {}
+  } catch {
+    // Ignore audio errors
+  }
 }

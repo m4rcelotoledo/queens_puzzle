@@ -1,0 +1,9 @@
+# Generated output
+dist
+dev-dist
+coverage
+package-lock.json
+functions/package-lock.json
+
+# Legal text must stay verbatim
+LICENSE

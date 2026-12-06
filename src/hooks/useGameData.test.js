@@ -1,8 +1,8 @@
-import { renderHook, waitFor, act } from '@testing-library/react';
-import { toast } from 'sonner';
-import { useGameData } from './useGameData';
+import { renderHook, waitFor, act } from "@testing-library/react";
+import { toast } from "sonner";
+import { useGameData } from "./useGameData";
 
-vi.mock('sonner', () => ({
+vi.mock("sonner", () => ({
   toast: {
     error: vi.fn(),
   },
@@ -10,21 +10,21 @@ vi.mock('sonner', () => ({
 
 const mockOnSnapshot = vi.fn();
 
-vi.mock('firebase/firestore', () => ({
-  doc: vi.fn(() => ({ path: 'artifacts/queens-puzzle/config/players' })),
-  collection: vi.fn(() => ({ path: 'scores' })),
+vi.mock("firebase/firestore", () => ({
+  doc: vi.fn(() => ({ path: "artifacts/queens-puzzle/config/players" })),
+  collection: vi.fn(() => ({ path: "scores" })),
   query: vi.fn((q) => q),
   onSnapshot: (...args) => mockOnSnapshot(...args),
 }));
 
-describe('useGameData', () => {
+describe("useGameData", () => {
   const setAppStatus = vi.fn();
   const db = {};
 
   beforeEach(() => {
     vi.clearAllMocks();
     let snapshotCall = 0;
-    mockOnSnapshot.mockImplementation((refOrQuery, onNext, onError) => {
+    mockOnSnapshot.mockImplementation(() => {
       snapshotCall += 1;
       if (snapshotCall === 1) {
         return vi.fn();
@@ -33,18 +33,18 @@ describe('useGameData', () => {
     });
   });
 
-  test('does not subscribe when appStatus is not LOADING_DATA', () => {
+  test("does not subscribe when appStatus is not LOADING_DATA", () => {
     mockOnSnapshot.mockClear();
-    renderHook(() => useGameData(db, 'LOGIN', setAppStatus, true));
+    renderHook(() => useGameData(db, "LOGIN", setAppStatus, true));
     expect(mockOnSnapshot).not.toHaveBeenCalled();
   });
 
-  test('sets READY when players document exists', async () => {
+  test("sets READY when players document exists", async () => {
     const unsubPlayers = vi.fn();
     const unsubScores = vi.fn();
     let playersOnNext;
 
-    mockOnSnapshot.mockImplementation((refOrQuery, onNext, onError) => {
+    mockOnSnapshot.mockImplementation((refOrQuery, onNext) => {
       if (!playersOnNext) {
         playersOnNext = onNext;
         return unsubPlayers;
@@ -52,7 +52,9 @@ describe('useGameData', () => {
       return unsubScores;
     });
 
-    const { result } = renderHook(() => useGameData(db, 'LOADING_DATA', setAppStatus, true));
+    const { result } = renderHook(() =>
+      useGameData(db, "LOADING_DATA", setAppStatus, true),
+    );
 
     await waitFor(() => {
       expect(playersOnNext).toBeDefined();
@@ -61,17 +63,17 @@ describe('useGameData', () => {
     await act(async () => {
       playersOnNext({
         exists: () => true,
-        data: () => ({ names: ['A', 'B', 'C'] }),
+        data: () => ({ names: ["A", "B", "C"] }),
       });
     });
 
     await waitFor(() => {
-      expect(result.current.players).toEqual(['A', 'B', 'C']);
-      expect(setAppStatus).toHaveBeenCalledWith('READY');
+      expect(result.current.players).toEqual(["A", "B", "C"]);
+      expect(setAppStatus).toHaveBeenCalledWith("READY");
     });
   });
 
-  test('sets WAITING_FOR_SETUP when doc is missing and user is not allowed', async () => {
+  test("sets WAITING_FOR_SETUP when doc is missing and user is not allowed", async () => {
     let playersOnNext;
     mockOnSnapshot.mockImplementation((refOrQuery, onNext) => {
       if (!playersOnNext) {
@@ -81,7 +83,7 @@ describe('useGameData', () => {
       return vi.fn();
     });
 
-    renderHook(() => useGameData(db, 'LOADING_DATA', setAppStatus, false));
+    renderHook(() => useGameData(db, "LOADING_DATA", setAppStatus, false));
 
     await waitFor(() => {
       expect(playersOnNext).toBeDefined();
@@ -95,12 +97,12 @@ describe('useGameData', () => {
     });
 
     await waitFor(() => {
-      expect(setAppStatus).toHaveBeenCalledWith('WAITING_FOR_SETUP');
+      expect(setAppStatus).toHaveBeenCalledWith("WAITING_FOR_SETUP");
     });
-    expect(setAppStatus).not.toHaveBeenCalledWith('SETUP_PLAYERS');
+    expect(setAppStatus).not.toHaveBeenCalledWith("SETUP_PLAYERS");
   });
 
-  test('sets SETUP_PLAYERS when doc is missing and user is allowed', async () => {
+  test("sets SETUP_PLAYERS when doc is missing and user is allowed", async () => {
     let playersOnNext;
     mockOnSnapshot.mockImplementation((refOrQuery, onNext) => {
       if (!playersOnNext) {
@@ -110,7 +112,7 @@ describe('useGameData', () => {
       return vi.fn();
     });
 
-    renderHook(() => useGameData(db, 'LOADING_DATA', setAppStatus, true));
+    renderHook(() => useGameData(db, "LOADING_DATA", setAppStatus, true));
 
     await waitFor(() => {
       expect(playersOnNext).toBeDefined();
@@ -124,12 +126,12 @@ describe('useGameData', () => {
     });
 
     await waitFor(() => {
-      expect(setAppStatus).toHaveBeenCalledWith('SETUP_PLAYERS');
+      expect(setAppStatus).toHaveBeenCalledWith("SETUP_PLAYERS");
     });
   });
 
-  test('on players snapshot error shows toast and returns to LOGIN', async () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  test("on players snapshot error shows toast and returns to LOGIN", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     let playersOnError;
     mockOnSnapshot.mockImplementation((refOrQuery, onNext, onError) => {
       if (onError && !playersOnError) {
@@ -139,24 +141,26 @@ describe('useGameData', () => {
       return vi.fn();
     });
 
-    renderHook(() => useGameData(db, 'LOADING_DATA', setAppStatus, true));
+    renderHook(() => useGameData(db, "LOADING_DATA", setAppStatus, true));
 
     await waitFor(() => {
       expect(playersOnError).toBeDefined();
     });
 
     await act(async () => {
-      playersOnError(new Error('permission'));
+      playersOnError(new Error("permission"));
     });
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Erro ao carregar dados dos jogadores.');
-      expect(setAppStatus).toHaveBeenCalledWith('LOGIN');
+      expect(toast.error).toHaveBeenCalledWith(
+        "Erro ao carregar dados dos jogadores.",
+      );
+      expect(setAppStatus).toHaveBeenCalledWith("LOGIN");
     });
     errSpy.mockRestore();
   });
 
-  test('merges scores from collection snapshot', async () => {
+  test("merges scores from collection snapshot", async () => {
     let call = 0;
     let scoresOnNext;
     mockOnSnapshot.mockImplementation((refOrQuery, onNext) => {
@@ -168,7 +172,9 @@ describe('useGameData', () => {
       return vi.fn();
     });
 
-    const { result } = renderHook(() => useGameData(db, 'LOADING_DATA', setAppStatus, true));
+    const { result } = renderHook(() =>
+      useGameData(db, "LOADING_DATA", setAppStatus, true),
+    );
 
     await waitFor(() => {
       expect(scoresOnNext).toBeDefined();
@@ -177,8 +183,8 @@ describe('useGameData', () => {
     const mockSnapshot = {
       forEach: (cb) => {
         cb({
-          id: '2024-01-01',
-          data: () => ({ date: '2024-01-01', results: [] }),
+          id: "2024-01-01",
+          data: () => ({ date: "2024-01-01", results: [] }),
         });
       },
     };
@@ -187,15 +193,15 @@ describe('useGameData', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.scores['2024-01-01']).toEqual({
-        date: '2024-01-01',
+      expect(result.current.scores["2024-01-01"]).toEqual({
+        date: "2024-01-01",
         results: [],
       });
     });
   });
 
-  test('on scores snapshot error shows toast without forcing LOGIN', async () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  test("on scores snapshot error shows toast without forcing LOGIN", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     let call = 0;
     let scoresOnError;
     mockOnSnapshot.mockImplementation((refOrQuery, onNext, onError) => {
@@ -207,20 +213,22 @@ describe('useGameData', () => {
       return vi.fn();
     });
 
-    renderHook(() => useGameData(db, 'LOADING_DATA', setAppStatus, true));
+    renderHook(() => useGameData(db, "LOADING_DATA", setAppStatus, true));
 
     await waitFor(() => {
       expect(scoresOnError).toBeDefined();
     });
 
     await act(async () => {
-      scoresOnError(new Error('network'));
+      scoresOnError(new Error("network"));
     });
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Erro ao carregar os placares do servidor.');
+      expect(toast.error).toHaveBeenCalledWith(
+        "Erro ao carregar os placares do servidor.",
+      );
     });
-    expect(setAppStatus).not.toHaveBeenCalledWith('LOGIN');
+    expect(setAppStatus).not.toHaveBeenCalledWith("LOGIN");
     errSpy.mockRestore();
   });
 });
