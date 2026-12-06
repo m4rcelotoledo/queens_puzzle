@@ -1,0 +1,17 @@
+# Mirrors the editor settings used across projects (Prettier handles code layout).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[LICENSE]
+# Legal text must stay verbatim
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false
+insert_final_newline = unset
