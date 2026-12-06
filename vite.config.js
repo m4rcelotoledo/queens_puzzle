@@ -150,7 +150,6 @@ export default defineConfig(({ mode }) => {
         provider: "v8",
         reporter: ["text", "json", "html", "lcov"],
         reportsDirectory: "./coverage",
-        all: true,
         include: [
           "src/components/**/*.{js,jsx}",
           "src/utils/**/*.{js,jsx}",
