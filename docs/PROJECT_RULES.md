@@ -119,7 +119,7 @@ Critérios, **nesta ordem**:
 
 ## 5. CI e deploy
 
-- Workflow GitHub Actions em `.github/workflows/test.yml` — alinhar comandos com `npm run test:ci` e artefatos esperados (coverage, junit se aplicável).
+- Workflow GitHub Actions em `.github/workflows/test.yml` — roda `npm run format:check`, `npm run lint` e `npm run test:ci`; alinhar comandos e artefatos esperados (coverage, junit se aplicável).
 - **Tags de release:** `.github/workflows/release-tag.yml` corre em **push** a `master`: cria a anotação `v{version}` a partir de `package.json` se essa tag ainda não existir no remoto. Antes de mergear para `master`, atualizar a versão em `package.json` (e lockfile se aplicável).
 - Frontend tipicamente em **Netlify**; variáveis `VITE_*` para Firebase. A versão no rodapé usa **`import.meta.env.VITE_APP_VERSION`**, injetada no build em `vite.config.js` (`define`) a partir de `package.json`; em **`vitest run`**, o mesmo `define` usa `0.0.0-test` para asserções estáveis no `AppFooter`.
 - **PWA:** `vite-plugin-pwa` com `registerType: 'autoUpdate'` — o browser obtém um novo service worker após deploys; tráfego Firebase/Google APIs usa `NetworkOnly` para não servir dados em cache.
@@ -132,12 +132,14 @@ Critérios, **nesta ordem**:
 - [ ] Nenhuma divergência silenciosa entre **semanal** e **mensal** nos critérios de desempate (manter paridade salvo requisito explícito em contrário).
 - [ ] Novas strings de UI em português consistente com o restante da app.
 - [ ] Comentários novos em inglês.
+- [ ] `npm run format:check` e `npm run lint` sem erros (formatação pelo Prettier, `.prettierrc.json`).
 - [ ] `npm run test:ci` (e build se tocar em dependências ou config Vite) passando localmente.
 
 ---
 
-## 7. Interações com IA (Cursor / assistentes)
+## 7. Interações com IA (Claude Code / assistentes)
 
+- Regras para assistentes: **`CLAUDE.md`** (visão geral e comandos), **`.claude/rules/testing-conventions.md`** (testes) e **`.claude/rules/code-quality.md`** (qualidade de código). Este documento continua sendo a referência detalhada de domínio.
 - Pedir mudanças **focalizadas**; evitar refactors amplos não solicitados.
 - Para features de ranking: especificar **período** (dia/semana/mês) e **ordem dos critérios** para não ambiguidade.
 - Sempre que possível, referir **`calculations.js`** e os **testes** como fonte da verdade.
@@ -145,4 +147,4 @@ Critérios, **nesta ordem**:
 
 ---
 
-*Última revisão alinhada ao estado do repositório na auditoria interna; atualizar este documento quando regras de produto ou arquitetura mudarem.*
+_Última revisão alinhada ao estado do repositório na auditoria interna; atualizar este documento quando regras de produto ou arquitetura mudarem._

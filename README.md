@@ -12,12 +12,14 @@ Um sistema de ranking para o jogo Queens Puzzle com lógica de ordenação intel
 ### **1. Sistema de Ordenação Inteligente**
 
 #### **Pódio Semanal e Mensal:**
+
 - **1º Critério:** Pontuação (maior primeiro)
 - **2º Critério:** Número de partidas jogadas (maior primeiro)
 - **3º Critério:** Tempo total de **TODOS os dias** (menor primeiro)
 - **4º Critério:** Ordem alfabética
 
 #### **Pódio Diário:**
+
 - **1º Critério:** Jogadores com tempo > 0 ficam à frente
 - **2º Critério:** Entre jogadores com tempo > 0, ordenar por tempo (menor primeiro)
 - **3º Critério:** Entre jogadores com tempo = 0, ordenar alfabeticamente
@@ -33,6 +35,7 @@ O sistema agora considera o **número de partidas jogadas** como critério de de
 ### **3. Exemplos de Cenários**
 
 #### **Cenário 1: Desempate por Número de Partidas Jogadas**
+
 ```
 Marcelo: 1 vitória, 2 partidas jogadas, tempo total: 44+95 = 139s
 James: 1 vitória, 1 partida jogada, tempo total: 75+50 = 125s
@@ -41,6 +44,7 @@ Resultado: 1º Marcelo (mais partidas), 2º James (menos partidas)
 ```
 
 #### **Cenário 2: Domingo com 3 Pontos**
+
 ```
 Maria: 3 pontos (domingo), 2 partidas jogadas, tempo total: 120+110 = 230s
 João: 1 ponto (segunda), 1 partida jogada, tempo total: 100s
@@ -50,6 +54,7 @@ Resultado: 1º Maria, 2º João, 3º Pedro
 ```
 
 #### **Cenário 3: Jogadores com Tempo Zero**
+
 ```
 João: 100s (participou - 1 partida)
 Ana: 0s (não participou - 0 partidas)
@@ -60,6 +65,7 @@ Resultado: 1º João, 2º Ana, 3º Bruno, 4º Carlos
 ```
 
 #### **Cenário 4: Exemplo Real do Usuário**
+
 ```
 Segunda-feira:
 - Jhonny: 15s (1 ponto, 1 partida)
@@ -83,6 +89,7 @@ Rank semanal final:
 ```
 
 #### **Cenário 5: Priorização por Número de Partidas**
+
 ```
 Marcelo: 1 vitória, 2 partidas jogadas, tempo total: 139s
 James: 1 vitória, 1 partida jogada, tempo total: 125s
@@ -96,11 +103,13 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 ### **Instalação e Configuração:**
 
 1. **Instalar dependências:**
+
    ```bash
    npm install
    ```
 
 2. **Configurar variáveis de ambiente:**
+
    ```bash
    # Criar arquivo .env.local
    VITE_FIREBASE_API_KEY=sua_api_key
@@ -109,11 +118,13 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
    ```
 
 3. **Executar testes:**
+
    ```bash
    npm test
    ```
 
 4. **Executar em desenvolvimento:**
+
    ```bash
    npm run dev
    ```
@@ -124,15 +135,19 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
    ```
 
 ### **Scripts Disponíveis:**
+
 - `npm run dev` - Servidor de desenvolvimento
 - `npm run build` - Build de produção
 - `npm run preview` - Preview do build
+- `npm run lint` - Lint (ESLint)
+- `npm run format` - Formata o código (Prettier)
 - `npm test` - Executar testes
 - `npm run test:coverage` - Testes com cobertura
 
 ## 🧪 **Testes Implementados**
 
 ### **Testes de Ordenação:**
+
 - ✅ Pódio diário com jogadores de tempo zero
 - ✅ Desempate por tempo total no pódio semanal
 - ✅ Cenário complexo com múltiplas vitórias
@@ -142,6 +157,7 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 - ✅ Cenário específico do usuário (Jhonny, Marcelo, James)
 
 ### **Testes de Robustez:**
+
 - ✅ Validação de parâmetros
 - ✅ Tratamento de dados inválidos
 - ✅ Casos extremos (fim do ano, ano bissexto)
@@ -150,6 +166,7 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 - ✅ Tratamento de dados nulos/vazios
 
 ### **Testes de Componentes:**
+
 - ✅ PlayerStatsPage - Estatísticas detalhadas
 - ✅ DarkModeToggle - Alternância de tema
 - ✅ TimeInputForm - Formulário de entrada
@@ -157,6 +174,7 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 - ✅ Acessibilidade (aria-labels, roles)
 
 ### **Testes de Integração:**
+
 - ✅ Funções de cálculo com parâmetros válidos
 - ✅ Simulação de cenários reais da aplicação
 - ✅ Prevenção de erros de chamada sem parâmetros
@@ -174,6 +192,7 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 ## 🔧 **Arquitetura**
 
 ### **Funções Principais:**
+
 - `calculateDailyPodium()` - Pódio diário com regras especiais
 - `calculateWeeklyPodium()` - Pódio semanal com desempate por tempo
 - `calculateMonthlyPodium()` - Pódio mensal com desempate por tempo
@@ -183,6 +202,7 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 - `getMonthName()` - Formatação de nome do mês
 
 ### **Lógica de Ordenação:**
+
 ```javascript
 // 1. Pontuação (maior primeiro)
 if (b.wins !== a.wins) return b.wins - a.wins;
@@ -200,10 +220,12 @@ return a.name.localeCompare(b.name);
 ### **📅 Cálculo de Períodos (Implementação Técnica):**
 
 #### **Rank Semanal:**
+
 ```javascript
 // Calcula o início da semana (segunda-feira)
 const dayOfWeek = startOfWeek.getDay();
-const diffToMonday = startOfWeek.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+const diffToMonday =
+  startOfWeek.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
 startOfWeek.setDate(diffToMonday);
 
 // Itera por 7 dias (segunda a domingo)
@@ -215,13 +237,14 @@ for (let i = 0; i < 7; i++) {
 ```
 
 #### **Rank Mensal:**
+
 ```javascript
 // Filtra scores do mês selecionado
 const year = selectedDate.getFullYear();
 const month = selectedDate.getMonth();
 
-Object.values(scores).forEach(score => {
-  const scoreDate = new Date(score.date + 'T12:00:00Z');
+Object.values(scores).forEach((score) => {
+  const scoreDate = new Date(score.date + "T12:00:00Z");
   if (scoreDate.getFullYear() === year && scoreDate.getMonth() === month) {
     // Processa apenas scores deste mês
   }
@@ -231,6 +254,7 @@ Object.values(scores).forEach(score => {
 ### **📋 Exemplos Práticos de Períodos:**
 
 #### **Exemplo 1: Rank Semanal**
+
 ```
 Data selecionada: 15 de janeiro de 2024 (segunda-feira)
 Período considerado: 15/01/2024 (segunda) a 21/01/2024 (domingo)
@@ -246,6 +270,7 @@ Scores incluídos:
 ```
 
 #### **Exemplo 2: Rank Mensal**
+
 ```
 Data selecionada: 15 de janeiro de 2024
 Período considerado: 01/01/2024 a 31/01/2024
@@ -263,6 +288,7 @@ Scores NÃO incluídos:
 ```
 
 ### **Estrutura de Dados:**
+
 ```javascript
 // Estrutura de um score diário
 {
@@ -280,6 +306,7 @@ Scores NÃO incluídos:
 ```
 
 ### **Tecnologias Utilizadas:**
+
 - **Frontend:** React 18 + Vite
 - **Styling:** Tailwind CSS
 - **Testes:** Jest + React Testing Library
@@ -288,6 +315,7 @@ Scores NÃO incluídos:
 - **Estado:** React Hooks (useState, useEffect)
 
 ### **Estrutura do Projeto:**
+
 ```
 queens_puzzle/
 ├── src/
@@ -310,31 +338,37 @@ queens_puzzle/
 ### **📅 Definição de Períodos:**
 
 #### **Rank Semanal:**
+
 - **Período:** Segunda-feira (00:00) até Domingo (23:59)
 - **Cálculo:** A partir de qualquer data, calcula a semana que contém essa data
 - **Exemplo:** Se hoje é quarta-feira, considera de segunda a domingo da mesma semana
 
 #### **Rank Mensal:**
+
 - **Período:** Dia 1 (00:00) até o último dia do mês (23:59)
 - **Cálculo:** Considera todos os scores do mês da data selecionada
 - **Exemplo:** Se hoje é dia 15 de janeiro, considera todos os scores de 1º a 31 de janeiro
 
 ### **Sistema de Pontuação:**
+
 - **Dias normais:** 1 ponto por vitória
 - **Domingo:** 3 pontos por vitória (peso triplo)
 
 ### **Critérios de Desempate:**
+
 - **Pódio Diário:** Tempo menor primeiro, jogadores com zero ficam por último
 - **Pódio Semanal/Mensal:** Tempo total de **TODOS os dias** (menor primeiro)
 - **Último critério:** Ordem alfabética
 
 ### **Validações:**
+
 - **Tempo mínimo:** 1 segundo
 - **Tempo máximo:** 999 segundos
 - **Bônus domingo:** Máximo 300 segundos
 - **Jogadores obrigatórios:** Mínimo 2, máximo 10
 
 ### **Funcionalidades:**
+
 - **Modo escuro/claro:** Alternância automática
 - **Estatísticas detalhadas:** Por jogador e período
 - **Persistência:** Dados salvos no Firebase
@@ -343,6 +377,7 @@ queens_puzzle/
 ## 📝 **Changelog**
 
 ### **v2.2.0 - Documentation and Testing Improvements**
+
 - ✨ **README in English** - Complete English version available
 - ✨ **Updated test coverage** - 186 tests (96.24% coverage)
 - ✨ **Timezone issues resolved** - Tests working in both local and CI environments
@@ -351,6 +386,7 @@ queens_puzzle/
 - 🧪 **Improved test reliability** - Consistent behavior across environments
 
 ### **v2.1.0 - Nova Regra de Desempate por Tempo Total**
+
 - ✨ Implementado desempate por tempo total de **TODOS os dias** (não apenas vitórias)
 - ✨ Nova regra mais justa que incentiva participação
 - ✨ Mantida ordenação especial para jogadores com tempo zero
@@ -358,6 +394,7 @@ queens_puzzle/
 - 📚 Documentação atualizada com exemplos práticos
 
 ### **v2.0.0 - Sistema de Ordenação Inteligente**
+
 - ✨ Implementado desempate por tempo total das vitórias
 - ✨ Adicionada ordenação especial para jogadores com tempo zero
 - ✨ Melhorada lógica de ordenação em todos os pódios
@@ -365,6 +402,7 @@ queens_puzzle/
 - 📚 Documentação completa das novas funcionalidades
 
 ### **v1.0.0 - Versão Inicial**
+
 - 🎯 Sistema básico de pontuação
 - 📊 Pódios diário, semanal e mensal
 - 🔐 Autenticação Firebase

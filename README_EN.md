@@ -12,12 +12,14 @@ An intelligent ranking system for the Queens Puzzle game with smart sorting logi
 ### **1. Intelligent Sorting System**
 
 #### **Weekly and Monthly Podiums:**
+
 - **1st Criterion:** Points (highest first)
 - **2nd Criterion:** Number of games played (highest first)
 - **3rd Criterion:** Total time from **ALL days** (lowest first)
 - **4th Criterion:** Alphabetical order
 
 #### **Daily Podium:**
+
 - **1st Criterion:** Players with time > 0 come first
 - **2nd Criterion:** Among players with time > 0, sort by time (lowest first)
 - **3rd Criterion:** Among players with time = 0, sort alphabetically
@@ -33,6 +35,7 @@ The system now considers the **number of games played** as a tiebreaker criterio
 ### **3. Scenario Examples**
 
 #### **Scenario 1: Tiebreaker by Number of Games Played**
+
 ```
 Marcelo: 1 victory, 2 games played, total time: 44+95 = 139s
 James: 1 victory, 1 game played, total time: 75+50 = 125s
@@ -41,6 +44,7 @@ Result: 1st Marcelo (more games), 2nd James (fewer games)
 ```
 
 #### **Scenario 2: Sunday with 3 Points**
+
 ```
 Maria: 3 points (Sunday), 2 games played, total time: 120+110 = 230s
 João: 1 point (Monday), 1 game played, total time: 100s
@@ -50,6 +54,7 @@ Result: 1st Maria, 2nd João, 3rd Pedro
 ```
 
 #### **Scenario 3: Players with Zero Time**
+
 ```
 João: 100s (participated - 1 game)
 Ana: 0s (didn't participate - 0 games)
@@ -60,6 +65,7 @@ Result: 1st João, 2nd Ana, 3rd Bruno, 4th Carlos
 ```
 
 #### **Scenario 4: Real User Example**
+
 ```
 Monday:
 - Jhonny: 15s (1 point, 1 game)
@@ -83,6 +89,7 @@ Final weekly ranking:
 ```
 
 #### **Scenario 5: Prioritization by Number of Games**
+
 ```
 Marcelo: 1 victory, 2 games played, total time: 139s
 James: 1 victory, 1 game played, total time: 125s
@@ -96,11 +103,13 @@ Even with worse time, Marcelo comes first for having played more times.
 ### **Installation and Setup:**
 
 1. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 2. **Configure environment variables:**
+
    ```bash
    # Create .env.local file
    VITE_FIREBASE_API_KEY=your_api_key
@@ -109,11 +118,13 @@ Even with worse time, Marcelo comes first for having played more times.
    ```
 
 3. **Run tests:**
+
    ```bash
    npm test
    ```
 
 4. **Run in development:**
+
    ```bash
    npm run dev
    ```
@@ -124,15 +135,19 @@ Even with worse time, Marcelo comes first for having played more times.
    ```
 
 ### **Available Scripts:**
+
 - `npm run dev` - Development server
 - `npm run build` - Production build
 - `npm run preview` - Build preview
+- `npm run lint` - Lint (ESLint)
+- `npm run format` - Format code (Prettier)
 - `npm test` - Run tests
 - `npm run test:coverage` - Tests with coverage
 
 ## 🧪 **Implemented Tests**
 
 ### **Sorting Tests:**
+
 - ✅ Daily podium with zero-time players
 - ✅ Tiebreaker by total time in weekly podium
 - ✅ Complex scenario with multiple victories
@@ -142,6 +157,7 @@ Even with worse time, Marcelo comes first for having played more times.
 - ✅ Specific user scenario (Jhonny, Marcelo, James)
 
 ### **Robustness Tests:**
+
 - ✅ Parameter validation
 - ✅ Invalid data handling
 - ✅ Edge cases (end of year, leap year)
@@ -150,6 +166,7 @@ Even with worse time, Marcelo comes first for having played more times.
 - ✅ Null/empty data handling
 
 ### **Component Tests:**
+
 - ✅ PlayerStatsPage - Detailed statistics
 - ✅ DarkModeToggle - Theme switching
 - ✅ TimeInputForm - Input form
@@ -157,6 +174,7 @@ Even with worse time, Marcelo comes first for having played more times.
 - ✅ Accessibility (aria-labels, roles)
 
 ### **Integration Tests:**
+
 - ✅ Calculation functions with valid parameters
 - ✅ Real application scenario simulation
 - ✅ Prevention of parameterless call errors
@@ -174,6 +192,7 @@ Even with worse time, Marcelo comes first for having played more times.
 ## 🔧 **Architecture**
 
 ### **Main Functions:**
+
 - `calculateDailyPodium()` - Daily podium with special rules
 - `calculateWeeklyPodium()` - Weekly podium with time tiebreaker
 - `calculateMonthlyPodium()` - Monthly podium with time tiebreaker
@@ -183,6 +202,7 @@ Even with worse time, Marcelo comes first for having played more times.
 - `getMonthName()` - Month name formatting
 
 ### **Sorting Logic:**
+
 ```javascript
 // 1. Points (highest first)
 if (b.wins !== a.wins) return b.wins - a.wins;
@@ -200,10 +220,12 @@ return a.name.localeCompare(b.name);
 ### **📅 Period Calculation (Technical Implementation):**
 
 #### **Weekly Ranking:**
+
 ```javascript
 // Calculate week start (Monday)
 const dayOfWeek = startOfWeek.getDay();
-const diffToMonday = startOfWeek.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+const diffToMonday =
+  startOfWeek.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
 startOfWeek.setDate(diffToMonday);
 
 // Iterate through 7 days (Monday to Sunday)
@@ -215,13 +237,14 @@ for (let i = 0; i < 7; i++) {
 ```
 
 #### **Monthly Ranking:**
+
 ```javascript
 // Filter scores from selected month
 const year = selectedDate.getFullYear();
 const month = selectedDate.getMonth();
 
-Object.values(scores).forEach(score => {
-  const scoreDate = new Date(score.date + 'T12:00:00Z');
+Object.values(scores).forEach((score) => {
+  const scoreDate = new Date(score.date + "T12:00:00Z");
   if (scoreDate.getFullYear() === year && scoreDate.getMonth() === month) {
     // Process only scores from this month
   }
@@ -231,6 +254,7 @@ Object.values(scores).forEach(score => {
 ### **📋 Practical Period Examples:**
 
 #### **Example 1: Weekly Ranking**
+
 ```
 Selected date: January 15, 2024 (Monday)
 Considered period: 01/15/2024 (Monday) to 01/21/2024 (Sunday)
@@ -246,6 +270,7 @@ Included scores:
 ```
 
 #### **Example 2: Monthly Ranking**
+
 ```
 Selected date: January 15, 2024
 Considered period: 01/01/2024 to 01/31/2024
@@ -263,6 +288,7 @@ NOT included scores:
 ```
 
 ### **Data Structure:**
+
 ```javascript
 // Daily score structure
 {
@@ -280,6 +306,7 @@ NOT included scores:
 ```
 
 ### **Technologies Used:**
+
 - **Frontend:** React 18 + Vite
 - **Styling:** Tailwind CSS
 - **Tests:** Jest + React Testing Library
@@ -288,6 +315,7 @@ NOT included scores:
 - **State:** React Hooks (useState, useEffect)
 
 ### **Project Structure:**
+
 ```
 queens_puzzle/
 ├── src/
@@ -310,31 +338,37 @@ queens_puzzle/
 ### **📅 Period Definitions:**
 
 #### **Weekly Ranking:**
+
 - **Period:** Monday (00:00) to Sunday (23:59)
 - **Calculation:** From any date, calculates the week containing that date
 - **Example:** If today is Wednesday, considers Monday to Sunday of the same week
 
 #### **Monthly Ranking:**
+
 - **Period:** Day 1 (00:00) to last day of the month (23:59)
 - **Calculation:** Considers all scores from the selected date's month
 - **Example:** If today is January 15th, considers all scores from 1st to 31st January
 
 ### **Scoring System:**
+
 - **Normal days:** 1 point per victory
 - **Sunday:** 3 points per victory (triple weight)
 
 ### **Tiebreaker Criteria:**
+
 - **Daily Podium:** Lowest time first, zero-time players last
 - **Weekly/Monthly Podium:** Total time from **ALL days** (lowest first)
 - **Last criterion:** Alphabetical order
 
 ### **Validations:**
+
 - **Minimum time:** 1 second
 - **Maximum time:** 999 seconds
 - **Sunday bonus:** Maximum 300 seconds
 - **Required players:** Minimum 2, maximum 10
 
 ### **Features:**
+
 - **Dark/light mode:** Automatic switching
 - **Detailed statistics:** Per player and period
 - **Persistence:** Data saved in Firebase
@@ -343,6 +377,7 @@ queens_puzzle/
 ## 📝 **Changelog**
 
 ### **v2.1.0 - New Total Time Tiebreaker Rule**
+
 - ✨ Implemented tiebreaker by total time from **ALL days** (not just victories)
 - ✨ New fairer rule that encourages participation
 - ✨ Maintained special sorting for zero-time players
@@ -350,6 +385,7 @@ queens_puzzle/
 - 📚 Documentation updated with practical examples
 
 ### **v2.0.0 - Intelligent Sorting System**
+
 - ✨ Implemented tiebreaker by total victory time
 - ✨ Added special sorting for zero-time players
 - ✨ Improved sorting logic in all podiums
@@ -357,6 +393,7 @@ queens_puzzle/
 - 📚 Complete documentation of new features
 
 ### **v1.0.0 - Initial Version**
+
 - 🎯 Basic scoring system
 - 📊 Daily, weekly, and monthly podiums
 - 🔐 Firebase authentication
