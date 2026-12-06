@@ -400,16 +400,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [24.x]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: .nvmrc
           cache: "npm"
       - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run test:ci
       # Codecov opcional; artefatos em coverage/lcov.info e coverage/junit.xml
 ```
@@ -418,7 +417,7 @@ jobs:
 
 - ✅ **Push para `master` / `develop`**: Executa testes
 - ✅ **Pull Requests** para `master`: Validação antes do merge
-- ✅ **Node.js 24.x** (alinhado a `engines` em `package.json`)
+- ✅ **Node.js 26** (versão lida do `.nvmrc`, alinhada a `engines` em `package.json`)
 
 ## 📊 Métricas de Qualidade
 
@@ -510,7 +509,7 @@ test("deve retornar string vazia para data inválida", () => {
 
 - **229 testes** em **20 ficheiros** (100% de sucesso quando `npm run test:ci` passa)
 - **Cobertura** dentro dos limiares definidos no projeto
-- **CI/CD** com Node 24.x
+- **CI/CD** com Node 26
 
 ## 🎯 Próximos Passos
 

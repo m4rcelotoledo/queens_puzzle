@@ -102,6 +102,8 @@ Mesmo com tempo pior, Marcelo fica em primeiro por ter jogado mais vezes.
 
 ### **Instalação e Configuração:**
 
+Pré-requisito: **Node.js 26** (versão em `.nvmrc`; com asdf, `asdf install nodejs 26.13.1`).
+
 1. **Instalar dependências:**
 
    ```bash

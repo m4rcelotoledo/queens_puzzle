@@ -102,6 +102,8 @@ Even with worse time, Marcelo comes first for having played more times.
 
 ### **Installation and Setup:**
 
+Prerequisite: **Node.js 26** (version in `.nvmrc`; with asdf, `asdf install nodejs 26.13.1`).
+
 1. **Install dependencies:**
 
    ```bash
