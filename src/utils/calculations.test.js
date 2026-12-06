@@ -6,6 +6,9 @@ import {
   validateTimes,
   getWeekRange,
   getMonthName,
+  getTiebreakWindow,
+  getTiebreakStats,
+  sortDailyResults,
 } from "./calculations";
 
 describe("calculatePlayerStats", () => {
@@ -2192,5 +2195,620 @@ describe("Tie-breaking scenarios", () => {
     expect(monthlyPodium[0].wins).toBe(1);
     expect(monthlyPodium[1].name).toBe("Jhonny");
     expect(monthlyPodium[2].name).toBe("Marcelo");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Daily tie-break by weekly average (issue #35)
+// Calendar used below: 2024-01-01 and 2024-01-08 are Mondays.
+// ---------------------------------------------------------------------------
+
+/** Build a day score from { name: totalTime } (Sunday is dayOfWeek 0). */
+const makeDay = (date, times) => ({
+  date,
+  dayOfWeek: new Date(date + "T12:00:00").getDay(),
+  results: Object.entries(times).map(([name, totalTime]) => ({
+    name,
+    time: totalTime,
+    bonusTime: 0,
+    totalTime,
+  })),
+});
+
+/** Build a scores map from [[date, { name: totalTime }], ...]. */
+const makeScores = (days) =>
+  Object.fromEntries(days.map(([date, times]) => [date, makeDay(date, times)]));
+
+const names = (results) => results.map((r) => r.name);
+
+describe("getTiebreakWindow", () => {
+  test("Tuesday uses only Monday of the same week", () => {
+    expect(getTiebreakWindow("2024-01-09")).toEqual(["2024-01-08"]);
+  });
+
+  test("Wednesday uses Monday and Tuesday", () => {
+    expect(getTiebreakWindow("2024-01-10")).toEqual([
+      "2024-01-08",
+      "2024-01-09",
+    ]);
+  });
+
+  test("Sunday uses Monday to Saturday of the same week", () => {
+    expect(getTiebreakWindow("2024-01-14")).toEqual([
+      "2024-01-08",
+      "2024-01-09",
+      "2024-01-10",
+      "2024-01-11",
+      "2024-01-12",
+      "2024-01-13",
+    ]);
+  });
+
+  test("Monday uses the whole previous week (Monday to Sunday)", () => {
+    expect(getTiebreakWindow("2024-01-08")).toEqual([
+      "2024-01-01",
+      "2024-01-02",
+      "2024-01-03",
+      "2024-01-04",
+      "2024-01-05",
+      "2024-01-06",
+      "2024-01-07",
+    ]);
+  });
+
+  test("never includes the day itself", () => {
+    ["2024-01-08", "2024-01-09", "2024-01-11", "2024-01-14"].forEach((d) =>
+      expect(getTiebreakWindow(d)).not.toContain(d),
+    );
+  });
+
+  test("Monday crosses the year boundary", () => {
+    expect(getTiebreakWindow("2024-01-01")).toEqual([
+      "2023-12-25",
+      "2023-12-26",
+      "2023-12-27",
+      "2023-12-28",
+      "2023-12-29",
+      "2023-12-30",
+      "2023-12-31",
+    ]);
+  });
+
+  test("Monday after February in a leap year includes Feb 29", () => {
+    expect(getTiebreakWindow("2024-03-04")).toEqual([
+      "2024-02-26",
+      "2024-02-27",
+      "2024-02-28",
+      "2024-02-29",
+      "2024-03-01",
+      "2024-03-02",
+      "2024-03-03",
+    ]);
+  });
+
+  test("week crossing a month boundary stays in the same week", () => {
+    // 2024-01-31 is a Wednesday; 2024-02-01 is a Thursday
+    expect(getTiebreakWindow("2024-02-01")).toEqual([
+      "2024-01-29",
+      "2024-01-30",
+      "2024-01-31",
+    ]);
+  });
+
+  test("returns an empty window for invalid input", () => {
+    expect(getTiebreakWindow(undefined)).toEqual([]);
+    expect(getTiebreakWindow(null)).toEqual([]);
+    expect(getTiebreakWindow("not-a-date")).toEqual([]);
+    expect(getTiebreakWindow(20240108)).toEqual([]);
+  });
+});
+
+describe("getTiebreakStats", () => {
+  test("sums the times and counts the games before the day", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 100, Bia: 90 }],
+      ["2024-01-09", { Ana: 50, Bia: 70 }],
+    ]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-10")).toEqual({
+      missedDays: 0,
+      gamesPlayed: 2,
+      totalTime: 150,
+    });
+  });
+
+  test("a time of 0 on a played day counts as a missed day", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 0, Bia: 90 }],
+      ["2024-01-09", { Ana: 50, Bia: 70 }],
+    ]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-10")).toEqual({
+      missedDays: 1,
+      gamesPlayed: 1,
+      totalTime: 50,
+    });
+  });
+
+  test("being absent from the results of a played day counts as missed", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Bia: 90 }],
+      ["2024-01-09", { Ana: 50, Bia: 70 }],
+    ]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-10").missedDays).toBe(1);
+  });
+
+  test("days without a record do not count against anyone", () => {
+    const scores = makeScores([["2024-01-09", { Ana: 50, Bia: 70 }]]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-11")).toEqual({
+      missedDays: 0,
+      gamesPlayed: 1,
+      totalTime: 50,
+    });
+  });
+
+  test("days where everyone has time 0 do not count against anyone", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 0, Bia: 0 }],
+      ["2024-01-09", { Ana: 50, Bia: 70 }],
+    ]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-10").missedDays).toBe(0);
+  });
+
+  test("days with an empty or missing results list are ignored", () => {
+    const scores = {
+      "2024-01-08": { date: "2024-01-08", results: [] },
+      "2024-01-09": { date: "2024-01-09" },
+    };
+    expect(getTiebreakStats("Ana", scores, "2024-01-10")).toEqual({
+      missedDays: 0,
+      gamesPlayed: 0,
+      totalTime: 0,
+    });
+  });
+
+  test("ignores the day itself and the following days", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 100 }],
+      ["2024-01-10", { Ana: 1, Bia: 1 }],
+      ["2024-01-11", { Bia: 1 }],
+    ]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-10")).toEqual({
+      missedDays: 0,
+      gamesPlayed: 1,
+      totalTime: 100,
+    });
+  });
+
+  test("on Monday reads the previous week and ignores the current one", () => {
+    const scores = makeScores([
+      ["2024-01-01", { Ana: 40 }],
+      ["2024-01-07", { Ana: 60 }],
+      ["2024-01-09", { Ana: 999 }],
+    ]);
+    expect(getTiebreakStats("Ana", scores, "2024-01-08")).toEqual({
+      missedDays: 0,
+      gamesPlayed: 2,
+      totalTime: 100,
+    });
+  });
+
+  test("returns empty stats without scores", () => {
+    const empty = { missedDays: 0, gamesPlayed: 0, totalTime: 0 };
+    expect(getTiebreakStats("Ana", undefined, "2024-01-10")).toEqual(empty);
+    expect(getTiebreakStats("Ana", null, "2024-01-10")).toEqual(empty);
+    expect(getTiebreakStats("Ana", {}, "2024-01-10")).toEqual(empty);
+  });
+});
+
+describe("sortDailyResults (weekly average tie-break)", () => {
+  test("time still decides first, whatever the averages", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 500, Bia: 10 }],
+      ["2024-01-09", { Ana: 100, Bia: 101 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-09"], scores))).toEqual([
+      "Ana",
+      "Bia",
+    ]);
+  });
+
+  test("on a tie, the lowest weekly average wins over the name", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80 }],
+      ["2024-01-09", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-09"], scores))).toEqual([
+      "Zé",
+      "Ana",
+    ]);
+  });
+
+  test("the result does not depend on the order of the results", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80 }],
+      ["2024-01-09", { Zé: 100, Ana: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-09"], scores))).toEqual([
+      "Zé",
+      "Ana",
+    ]);
+  });
+
+  test("a player who missed a day loses even with a better average", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 200, Zé: 0 }],
+      ["2024-01-09", { Ana: 200, Zé: 10 }],
+      ["2024-01-10", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("a player absent from a played day loses the tie", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 200 }],
+      ["2024-01-09", { Ana: 200, Zé: 10 }],
+      ["2024-01-10", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("when both missed days, the lowest average decides again", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 0, Zé: 90, Bia: 50 }],
+      ["2024-01-09", { Ana: 50, Zé: 0, Bia: 50 }],
+      ["2024-01-10", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("the number of missed days does not matter, only having missed", () => {
+    // Ana missed 2 days but has the lower average; Zé missed 1
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 0, Zé: 0, Bia: 50 }],
+      ["2024-01-09", { Ana: 0, Zé: 200, Bia: 50 }],
+      ["2024-01-10", { Ana: 30, Zé: 100, Bia: 50 }],
+      ["2024-01-11", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-11"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("when both missed every day, the name decides", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Bia: 50 }],
+      ["2024-01-09", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-09"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("among players who missed, one without any game loses", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Zé: 300, Bia: 50 }],
+      ["2024-01-09", { Bia: 50 }],
+      ["2024-01-10", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Zé",
+      "Ana",
+    ]);
+  });
+
+  test("equal averages fall back to the name", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Zé: 60, Ana: 80 }],
+      ["2024-01-09", { Zé: 100, Ana: 80 }],
+      ["2024-01-10", { Zé: 100, Ana: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("averages are compared exactly, not by total time", () => {
+    // Both missed days. Ana: 100 / 3 ≈ 33.33; Zé: 67 / 2 = 33.5.
+    // Zé has the lower total, Ana has the lower average.
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 33, Zé: 0, Bia: 1 }],
+      ["2024-01-09", { Ana: 33, Zé: 33, Bia: 1 }],
+      ["2024-01-10", { Ana: 34, Zé: 34, Bia: 1 }],
+      ["2024-01-11", { Ana: 0, Zé: 0, Bia: 1 }],
+      ["2024-01-12", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-12"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+  test("on Monday the previous week decides the tie", () => {
+    const scores = makeScores([
+      ["2024-01-02", { Ana: 100, Zé: 50 }],
+      ["2024-01-05", { Ana: 100, Zé: 50 }],
+      ["2024-01-08", { Ana: 70, Zé: 70 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-08"], scores))).toEqual([
+      "Zé",
+      "Ana",
+    ]);
+  });
+
+  test("on Monday a day missed in the previous week loses the tie", () => {
+    const scores = makeScores([
+      ["2024-01-02", { Ana: 100, Zé: 50 }],
+      ["2024-01-07", { Ana: 100, Bia: 10 }],
+      ["2024-01-08", { Ana: 70, Zé: 70 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-08"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("Monday tie across the year boundary uses December data", () => {
+    const scores = makeScores([
+      ["2023-12-27", { Ana: 100, Zé: 40 }],
+      ["2024-01-01", { Ana: 70, Zé: 70 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-01"], scores))).toEqual([
+      "Zé",
+      "Ana",
+    ]);
+  });
+
+  test("the tied day itself does not enter the average", () => {
+    // Window Mon..Wed; both missed days. Ana: 100 / 2 = 50; Zé: 51 / 1 = 51.
+    // Counting Thursday (1s) would flip it: Ana 101 / 3 ≈ 33.7; Zé 52 / 2 = 26.
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 50, Zé: 0, Bia: 1 }],
+      ["2024-01-09", { Ana: 50, Zé: 0, Bia: 1 }],
+      ["2024-01-10", { Ana: 0, Zé: 51, Bia: 1 }],
+      ["2024-01-11", { Ana: 1, Zé: 1 }],
+      ["2024-01-12", { Ana: 9999, Zé: 1 }], // later days are ignored too
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-11"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+  test("Sunday ties use totalTime (with bonus) in the average", () => {
+    const scores = makeScores([["2024-01-08", { Ana: 90, Zé: 100 }]]);
+    scores["2024-01-14"] = {
+      date: "2024-01-14",
+      dayOfWeek: 0,
+      results: [
+        { name: "Ana", time: 100, bonusTime: 20, totalTime: 120 },
+        { name: "Zé", time: 110, bonusTime: 10, totalTime: 120 },
+      ],
+    };
+    expect(names(sortDailyResults(scores["2024-01-14"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("three-way tie is fully ordered by missed day, average, then name", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 90, Bia: 50, Caio: 0, Duda: 70, Eva: 70 }],
+      ["2024-01-09", { Ana: 90, Bia: 60, Caio: 10, Duda: 70, Eva: 70 }],
+      ["2024-01-10", { Ana: 100, Bia: 100, Caio: 100, Duda: 100, Eva: 100 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Bia", // 55, no misses
+      "Duda", // 70, no misses (name before Eva)
+      "Eva", // 70, no misses
+      "Ana", // 90, no misses
+      "Caio", // missed Monday
+    ]);
+  });
+
+  test("only tied players are reordered; others keep the time order", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Bia: 10, Zé: 80 }],
+      ["2024-01-09", { Ana: 100, Bia: 150, Zé: 100, Caio: 50 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-09"], scores))).toEqual([
+      "Caio",
+      "Zé",
+      "Ana",
+      "Bia",
+    ]);
+  });
+
+  test("players with time 0 stay last and alphabetical", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 300, Zé: 10, Bia: 10, Caio: 500 }],
+      ["2024-01-09", { Zé: 0, Bia: 0, Ana: 100, Caio: 0 }],
+    ]);
+    expect(names(sortDailyResults(scores["2024-01-09"], scores))).toEqual([
+      "Ana",
+      "Bia",
+      "Caio",
+      "Zé",
+    ]);
+  });
+
+  test("without history the name still breaks the tie", () => {
+    const scores = makeScores([["2024-01-10", { Zé: 100, Ana: 100 }]]);
+    expect(names(sortDailyResults(scores["2024-01-10"], scores))).toEqual([
+      "Ana",
+      "Zé",
+    ]);
+  });
+
+  test("without scores (or without a date) the name breaks the tie", () => {
+    const day = makeDay("2024-01-10", { Zé: 100, Ana: 100 });
+    expect(names(sortDailyResults(day))).toEqual(["Ana", "Zé"]);
+    const { date, ...noDate } = day;
+    expect(date).toBe("2024-01-10");
+    const scores = makeScores([["2024-01-08", { Zé: 1, Ana: 500 }]]);
+    expect(names(sortDailyResults(noDate, scores))).toEqual(["Ana", "Zé"]);
+  });
+
+  test("does not mutate the day results", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80 }],
+      ["2024-01-09", { Ana: 100, Zé: 100 }],
+    ]);
+    const before = names(scores["2024-01-09"].results);
+    sortDailyResults(scores["2024-01-09"], scores);
+    expect(names(scores["2024-01-09"].results)).toEqual(before);
+  });
+
+  test("returns an empty list when there are no results", () => {
+    expect(sortDailyResults(undefined)).toEqual([]);
+    expect(sortDailyResults({ date: "2024-01-08" })).toEqual([]);
+  });
+});
+
+describe("calculateDailyPodium with the weekly tie-break", () => {
+  test("uses the weekly average when scores are passed", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80 }],
+      ["2024-01-09", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(names(calculateDailyPodium(scores["2024-01-09"], scores))).toEqual([
+      "Zé",
+      "Ana",
+    ]);
+  });
+
+  test("keeps the alphabetical fallback when scores are not passed", () => {
+    const day = makeDay("2024-01-09", { Zé: 100, Ana: 100 });
+    expect(names(calculateDailyPodium(day))).toEqual(["Ana", "Zé"]);
+  });
+
+  test("still returns null when every time is 0", () => {
+    const scores = makeScores([["2024-01-09", { Ana: 0, Zé: 0 }]]);
+    expect(calculateDailyPodium(scores["2024-01-09"], scores)).toBeNull();
+  });
+});
+
+describe("calculateWeeklyPodium with the weekly tie-break", () => {
+  test("the daily point goes to the tie-break winner", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80 }], // Zé wins
+      ["2024-01-09", { Ana: 100, Zé: 100 }], // tie: Zé (avg 80 < 120)
+    ]);
+    const podium = calculateWeeklyPodium(
+      ["Ana", "Zé"],
+      scores,
+      new Date("2024-01-10T12:00:00"),
+    );
+    expect(podium.map(({ name, wins }) => ({ name, wins }))).toEqual([
+      { name: "Zé", wins: 2 },
+      { name: "Ana", wins: 0 },
+    ]);
+  });
+
+  test("a Sunday tie gives the 3 points to the tie-break winner", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 80, Zé: 120 }], // Ana wins (1)
+      ["2024-01-13", { Ana: 100, Zé: 50 }], // Zé wins (1)
+      ["2024-01-14", { Ana: 100, Zé: 100 }], // tie on Sunday
+    ]);
+    // Window Mon..Sat: Ana (80 + 100) / 2 = 90; Zé (120 + 50) / 2 = 85
+    const podium = calculateWeeklyPodium(
+      ["Ana", "Zé"],
+      scores,
+      new Date("2024-01-14T12:00:00"),
+    );
+    expect(podium.map(({ name, wins }) => ({ name, wins }))).toEqual([
+      { name: "Zé", wins: 4 },
+      { name: "Ana", wins: 1 },
+    ]);
+  });
+
+  test("a player who missed a day loses the daily point in a tie", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 200, Bia: 10 }], // Zé missed; Bia wins
+      ["2024-01-09", { Ana: 100, Zé: 100, Bia: 300 }], // tie: Ana
+    ]);
+    const podium = calculateWeeklyPodium(
+      ["Ana", "Bia", "Zé"],
+      scores,
+      new Date("2024-01-09T12:00:00"),
+    );
+    const wins = Object.fromEntries(podium.map((p) => [p.name, p.wins]));
+    expect(wins).toEqual({ Ana: 1, Bia: 1, Zé: 0 });
+  });
+
+  test("a Monday tie uses the previous week, outside the weekly view", () => {
+    const scores = makeScores([
+      ["2024-01-03", { Ana: 100, Zé: 50 }], // previous week
+      ["2024-01-08", { Ana: 70, Zé: 70 }], // tie on Monday: Zé
+    ]);
+    const podium = calculateWeeklyPodium(
+      ["Ana", "Zé"],
+      scores,
+      new Date("2024-01-08T12:00:00"),
+    );
+    expect(podium[0]).toMatchObject({ name: "Zé", wins: 1 });
+    expect(podium[1]).toMatchObject({ name: "Ana", wins: 0 });
+  });
+});
+
+describe("calculateMonthlyPodium with the weekly tie-break", () => {
+  test("the first Monday of the month reads the previous month", () => {
+    // 2024-04-01 is a Monday; its window is 2024-03-25..2024-03-31
+    const scores = makeScores([
+      ["2024-03-27", { Ana: 100, Zé: 40 }],
+      ["2024-04-01", { Ana: 70, Zé: 70 }],
+    ]);
+    const podium = calculateMonthlyPodium(
+      ["Ana", "Zé"],
+      scores,
+      new Date("2024-04-15T12:00:00"),
+    );
+    expect(podium.map(({ name, wins }) => ({ name, wins }))).toEqual([
+      { name: "Zé", wins: 1 },
+      { name: "Ana", wins: 0 },
+    ]);
+  });
+
+  test("monthly and weekly award the same daily points", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80, Bia: 0 }],
+      ["2024-01-09", { Ana: 100, Zé: 100, Bia: 100 }],
+      ["2024-01-10", { Ana: 90, Zé: 95, Bia: 90 }],
+    ]);
+    scores["2024-01-14"] = makeDay("2024-01-14", { Ana: 60, Zé: 60 });
+    const players = ["Ana", "Bia", "Zé"];
+    const date = new Date("2024-01-14T12:00:00");
+    const toWins = (podium) =>
+      Object.fromEntries(podium.map((p) => [p.name, p.wins]));
+    expect(toWins(calculateMonthlyPodium(players, scores, date))).toEqual(
+      toWins(calculateWeeklyPodium(players, scores, date)),
+    );
+  });
+});
+
+describe("calculatePlayerStats with the shared daily ranking", () => {
+  test("counts the win of the tie-break winner", () => {
+    const scores = makeScores([
+      ["2024-01-08", { Ana: 120, Zé: 80 }],
+      ["2024-01-09", { Ana: 100, Zé: 100 }],
+    ]);
+    expect(calculatePlayerStats("Zé", scores).wins).toBe(2);
+    expect(calculatePlayerStats("Ana", scores).wins).toBe(0);
+  });
+
+  test("players with time 0 do not push others down the ranking", () => {
+    const scores = makeScores([["2024-01-08", { Ana: 0, Bia: 0, Zé: 50 }]]);
+    const stats = calculatePlayerStats("Zé", scores);
+    expect(stats.wins).toBe(1);
+    expect(stats.podiums).toBe(1);
   });
 });

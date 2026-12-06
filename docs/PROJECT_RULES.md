@@ -20,9 +20,19 @@ Aplicação web para **registrar tempos** de um grupo no "Queens Puzzle", calcul
 
 ### 2.2 Ordenação dentro de um mesmo dia
 
+Fonte única: `sortDailyResults` em `src/utils/calculations.js` (usada pelos pódios diário, semanal e mensal e pelas estatísticas do jogador).
+
 1. Jogadores com `totalTime > 0` vêm **antes** dos com tempo 0.
-2. Entre quem tem tempo > 0: **menor tempo primeiro**; empate → `localeCompare` por **nome** (`a.name.localeCompare(b.name)`).
-3. Entre quem tem tempo = 0: **ordem alfabética** por nome.
+2. Entre quem tem tempo > 0: **menor tempo primeiro**.
+3. **Mesmo tempo → média da semana** (issue #35), aplicado em qualquer posição empatada (não só no 1º lugar):
+   - **Janela:** os dias da mesma semana (seg-dom) **anteriores** ao dia do empate; o próprio dia não entra. Na **segunda-feira**, usa a **semana anterior inteira** (seg a dom). Ver `getTiebreakWindow`.
+   - **Dia perdido:** dia da janela com pelo menos um tempo > 0 em que o jogador ficou com tempo 0 ou não aparece nos resultados. Dias sem registro (ou com todos os tempos 0) não contam contra ninguém.
+   - Quem **perdeu algum dia** na janela perde o desempate para quem não perdeu nenhum (a quantidade de dias perdidos não importa).
+   - Se ambos perderam (ou nenhum perdeu): **menor média** de `totalTime` nos dias jogados da janela vence. Quem não jogou nenhum dia da janela não tem média e fica atrás.
+4. Persistindo o empate: `localeCompare` por **nome** (`a.name.localeCompare(b.name)`).
+5. Entre quem tem tempo = 0: **ordem alfabética** por nome.
+
+A regra vale para todo o histórico: os pódios são recalculados a partir dos tempos salvos.
 
 ### 2.3 Pódio diário (`calculateDailyPodium`)
 

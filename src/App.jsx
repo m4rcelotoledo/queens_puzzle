@@ -181,7 +181,7 @@ export default function App() {
 
   const dailyPodium = useMemo(() => {
     const dayScore = scores[dateString];
-    return calculateDailyPodium(dayScore);
+    return calculateDailyPodium(dayScore, scores);
   }, [scores, dateString]);
 
   const weeklyPodium = useMemo(() => {

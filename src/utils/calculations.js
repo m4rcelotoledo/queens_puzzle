@@ -1,3 +1,138 @@
+const MONDAY_DAY_OF_WEEK = 1;
+const DAYS_IN_WEEK = 7;
+
+/**
+ * Format a Date as an ISO date key (YYYY-MM-DD) using local calendar fields.
+ * @param {Date} date - Date to format
+ * @returns {string} Date key
+ */
+const toDateKey = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+/** A day counts for the ranking when at least one player has a time. */
+const isPlayedDay = (dayScore) =>
+  Boolean(dayScore?.results?.some((r) => r.totalTime > 0));
+
+/**
+ * Date keys used by the daily tie-break for a given day: the days of the same
+ * week (Monday to Sunday) before it. On Monday, when the week has no history
+ * yet, the whole previous week (Monday to Sunday) is used.
+ * @param {string} dateKey - Day of the tie (YYYY-MM-DD)
+ * @returns {string[]} Date keys in chronological order (empty if invalid)
+ */
+export const getTiebreakWindow = (dateKey) => {
+  if (typeof dateKey !== "string") return [];
+  const day = new Date(dateKey + "T12:00:00");
+  if (Number.isNaN(day.getTime())) return [];
+
+  const dayOfWeek = day.getDay();
+  const start = new Date(day);
+  let length;
+  if (dayOfWeek === MONDAY_DAY_OF_WEEK) {
+    start.setDate(day.getDate() - DAYS_IN_WEEK);
+    length = DAYS_IN_WEEK;
+  } else {
+    // Days already played this week: Tuesday = 1 ... Sunday = 6
+    length = (dayOfWeek + DAYS_IN_WEEK - MONDAY_DAY_OF_WEEK) % DAYS_IN_WEEK;
+    start.setDate(day.getDate() - length);
+  }
+
+  return Array.from({ length }, (_, i) => {
+    const current = new Date(start);
+    current.setDate(start.getDate() + i);
+    return toDateKey(current);
+  });
+};
+
+/**
+ * Tie-break stats of a player for a given day (see getTiebreakWindow).
+ * Only days with at least one time count; on those days a player without a
+ * time (0 or absent from the results) has missed the day.
+ * @param {string} playerName - Player name
+ * @param {Object} scores - All scores, keyed by date
+ * @param {string} dateKey - Day of the tie (YYYY-MM-DD)
+ * @returns {{ missedDays: number, gamesPlayed: number, totalTime: number }}
+ */
+export const getTiebreakStats = (playerName, scores, dateKey) => {
+  const stats = { missedDays: 0, gamesPlayed: 0, totalTime: 0 };
+  if (!scores) return stats;
+
+  getTiebreakWindow(dateKey).forEach((key) => {
+    const dayScore = scores[key];
+    if (!isPlayedDay(dayScore)) return;
+
+    const result = dayScore.results.find((r) => r.name === playerName);
+    if (result && result.totalTime > 0) {
+      stats.gamesPlayed += 1;
+      stats.totalTime += result.totalTime;
+    } else {
+      stats.missedDays += 1;
+    }
+  });
+
+  return stats;
+};
+
+/**
+ * Compare two players tied on time by the weekly tie-break:
+ * 1. who missed no day wins over who missed any day;
+ * 2. lowest average time in the window (no games = no average = last).
+ * Averages are compared by cross-multiplication to avoid float rounding.
+ * @returns {number} Negative if a wins, positive if b wins, 0 if still tied
+ */
+const compareTiebreakStats = (a, b) => {
+  const aMissed = a.missedDays > 0;
+  const bMissed = b.missedDays > 0;
+  if (aMissed !== bMissed) return aMissed ? 1 : -1;
+
+  if (a.gamesPlayed === 0 || b.gamesPlayed === 0) {
+    return (a.gamesPlayed === 0) - (b.gamesPlayed === 0);
+  }
+  return a.totalTime * b.gamesPlayed - b.totalTime * a.gamesPlayed;
+};
+
+/**
+ * Order the results of a day. Single source of truth for the daily ranking.
+ * 1. Players with time > 0 before players with time 0.
+ * 2. Lowest time first.
+ * 3. Same time: weekly tie-break (see compareTiebreakStats).
+ * 4. Still tied (and among players with time 0): name (localeCompare).
+ * @param {Object} dayScore - Day score ({ date, results })
+ * @param {Object} [scores] - All scores, used by the weekly tie-break
+ * @returns {Array} New array with the ordered results ([] if no results)
+ */
+export const sortDailyResults = (dayScore, scores = {}) => {
+  if (!dayScore?.results) return [];
+
+  const statsCache = new Map();
+  const statsOf = (name) => {
+    if (!statsCache.has(name)) {
+      statsCache.set(name, getTiebreakStats(name, scores, dayScore.date));
+    }
+    return statsCache.get(name);
+  };
+
+  return [...dayScore.results].sort((a, b) => {
+    const aPlayed = a.totalTime > 0;
+    const bPlayed = b.totalTime > 0;
+    if (aPlayed !== bPlayed) return aPlayed ? -1 : 1;
+
+    if (aPlayed) {
+      const timeDiff = a.totalTime - b.totalTime;
+      if (timeDiff !== 0) return timeDiff;
+
+      const tiebreak = compareTiebreakStats(statsOf(a.name), statsOf(b.name));
+      if (tiebreak !== 0) return tiebreak;
+    }
+
+    return a.name.localeCompare(b.name);
+  });
+};
+
 /**
  * Calculate player stats based on scores
  * @param {string} playerName - Player name
@@ -17,9 +152,7 @@ export const calculatePlayerStats = (playerName, scores) => {
   Object.values(scores).forEach((dayScore) => {
     if (!dayScore.results) return;
 
-    const sortedDay = [...dayScore.results].sort(
-      (a, b) => a.totalTime - b.totalTime,
-    );
+    const sortedDay = sortDailyResults(dayScore, scores);
     const playerResult = sortedDay.find((p) => p.name === playerName);
 
     if (playerResult && playerResult.totalTime > 0) {
@@ -57,9 +190,10 @@ export const calculatePlayerStats = (playerName, scores) => {
 /**
  * Calculate daily podium
  * @param {Object} dayScore - Day score
+ * @param {Object} [scores] - All scores, used by the weekly tie-break
  * @returns {Array} Array of ordered players
  */
-export const calculateDailyPodium = (dayScore) => {
+export const calculateDailyPodium = (dayScore, scores = {}) => {
   if (
     !dayScore ||
     !dayScore.results ||
@@ -68,24 +202,7 @@ export const calculateDailyPodium = (dayScore) => {
     return null;
   }
 
-  return [...dayScore.results].sort((a, b) => {
-    // 1. Players with time > 0 are in front of those with time = 0
-    if (a.totalTime > 0 && b.totalTime === 0) return -1;
-    if (a.totalTime === 0 && b.totalTime > 0) return 1;
-
-    // 2. Between players with time > 0, order by time (lowest first);
-    //    if times are equal, break ties alphabetically by name
-    if (a.totalTime > 0 && b.totalTime > 0) {
-      const timeDiff = a.totalTime - b.totalTime;
-      if (timeDiff !== 0) return timeDiff;
-      return a.name.localeCompare(b.name);
-    }
-
-    // 3. Between players with time = 0, order alphabetically
-    if (a.totalTime === 0 && b.totalTime === 0) {
-      return a.name.localeCompare(b.name);
-    }
-  });
+  return sortDailyResults(dayScore, scores);
 };
 
 /**
@@ -96,7 +213,6 @@ export const calculateDailyPodium = (dayScore) => {
  * @returns {Array} Array of ordered players
  */
 export const calculateWeeklyPodium = (players, scores, selectedDate) => {
-  const DAYS_IN_WEEK = 7;
   const SUNDAY_DAY_OF_WEEK = 0;
 
   if (!players) return null;
@@ -125,10 +241,7 @@ export const calculateWeeklyPodium = (players, scores, selectedDate) => {
   for (let i = 0; i < DAYS_IN_WEEK; i++) {
     const currentDate = new Date(startOfWeek);
     currentDate.setDate(startOfWeek.getDate() + i);
-    const y = currentDate.getFullYear();
-    const m = String(currentDate.getMonth() + 1).padStart(2, "0");
-    const d = String(currentDate.getDate()).padStart(2, "0");
-    const currentDateString = `${y}-${m}-${d}`;
+    const currentDateString = toDateKey(currentDate);
     const dayScore = scores[currentDateString];
 
     if (
@@ -136,24 +249,7 @@ export const calculateWeeklyPodium = (players, scores, selectedDate) => {
       dayScore.results &&
       dayScore.results.some((r) => r.totalTime > 0)
     ) {
-      const sortedDay = [...dayScore.results].sort((a, b) => {
-        // 1. Players with time > 0 are in front of those with time = 0
-        if (a.totalTime > 0 && b.totalTime === 0) return -1;
-        if (a.totalTime === 0 && b.totalTime > 0) return 1;
-
-        // 2. Between players with time > 0, order by time (lowest first);
-        //    if times are equal, break ties alphabetically by name
-        if (a.totalTime > 0 && b.totalTime > 0) {
-          const timeDiff = a.totalTime - b.totalTime;
-          if (timeDiff !== 0) return timeDiff;
-          return a.name.localeCompare(b.name);
-        }
-
-        // 3. Between players with time = 0, order alphabetically
-        if (a.totalTime === 0 && b.totalTime === 0) {
-          return a.name.localeCompare(b.name);
-        }
-      });
+      const sortedDay = sortDailyResults(dayScore, scores);
       const winner = sortedDay[0];
 
       if (winner && winner.totalTime > 0) {
@@ -240,24 +336,7 @@ export const calculateMonthlyPodium = (players, scores, selectedDate) => {
     const scoreDate = new Date(score.date + "T12:00:00");
     if (scoreDate.getFullYear() === year && scoreDate.getMonth() === month) {
       if (score.results && !score.results.every((r) => r.totalTime === 0)) {
-        const sortedDay = [...score.results].sort((a, b) => {
-          // 1. Players with time > 0 are in front of those with time = 0
-          if (a.totalTime > 0 && b.totalTime === 0) return -1;
-          if (a.totalTime === 0 && b.totalTime > 0) return 1;
-
-          // 2. Between players with time > 0, order by time (lowest first);
-          //    if times are equal, break ties alphabetically by name
-          if (a.totalTime > 0 && b.totalTime > 0) {
-            const timeDiff = a.totalTime - b.totalTime;
-            if (timeDiff !== 0) return timeDiff;
-            return a.name.localeCompare(b.name);
-          }
-
-          // 3. Between players with time = 0, order alphabetically
-          if (a.totalTime === 0 && b.totalTime === 0) {
-            return a.name.localeCompare(b.name);
-          }
-        });
+        const sortedDay = sortDailyResults(score, scores);
         const winner = sortedDay[0];
         if (winner && winner.totalTime > 0) {
           const weight =

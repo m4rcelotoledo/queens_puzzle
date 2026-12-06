@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import "@testing-library/jest-dom";
 import App from "./App.jsx";
 import { useAuth } from "./hooks/useAuth";
@@ -220,5 +226,75 @@ describe("App", () => {
     expect(
       screen.getByRole("heading", { name: /Ranking da Semana/i }),
     ).toBeInTheDocument();
+  });
+
+  describe("daily podium tie-break (issue #35)", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const dayScore = (date, times) => ({
+      date,
+      dayOfWeek: new Date(date + "T12:00:00").getDay(),
+      results: Object.entries(times).map(([name, totalTime]) => ({
+        name,
+        time: totalTime,
+        bonusTime: 0,
+        totalTime,
+      })),
+    });
+
+    test("orders tied players by the lowest weekly average", () => {
+      // Wednesday 2024-01-10: Ana and Zé tie; Zé has the lower Mon/Tue average
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2024-01-10T12:00:00"));
+      useAuth.mockImplementation(() => ({
+        ...defaultAuth(),
+        user: { photoURL: "https://example.com/p.png", displayName: "Alice" },
+        isAllowed: false,
+        appStatus: "READY",
+      }));
+      gameData.players = ["Ana", "Zé"];
+      gameData.scores = {
+        "2024-01-08": dayScore("2024-01-08", { Ana: 120, Zé: 80 }),
+        "2024-01-09": dayScore("2024-01-09", { Ana: 110, Zé: 90 }),
+        "2024-01-10": dayScore("2024-01-10", { Ana: 100, Zé: 100 }),
+      };
+
+      render(<App />);
+
+      const podium = screen.getByRole("heading", {
+        name: /Pódio do Dia/i,
+      }).nextElementSibling;
+      const rows = within(podium).getAllByRole("listitem");
+      expect(
+        rows.map((row) => within(row).getByRole("button").textContent),
+      ).toEqual(["Zé", "Ana"]);
+    });
+
+    test("falls back to the name when there is no weekly history", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2024-01-10T12:00:00"));
+      useAuth.mockImplementation(() => ({
+        ...defaultAuth(),
+        user: { photoURL: "https://example.com/p.png", displayName: "Alice" },
+        isAllowed: false,
+        appStatus: "READY",
+      }));
+      gameData.players = ["Ana", "Zé"];
+      gameData.scores = {
+        "2024-01-10": dayScore("2024-01-10", { Zé: 100, Ana: 100 }),
+      };
+
+      render(<App />);
+
+      const podium = screen.getByRole("heading", {
+        name: /Pódio do Dia/i,
+      }).nextElementSibling;
+      const rows = within(podium).getAllByRole("listitem");
+      expect(
+        rows.map((row) => within(row).getByRole("button").textContent),
+      ).toEqual(["Ana", "Zé"]);
+    });
   });
 });

@@ -70,7 +70,7 @@ Tests are written with the change and must stay green. Detailed rules: `.claude/
 ## Domain Rules (summary — full detail in `docs/PROJECT_RULES.md`)
 
 - **Scoring:** 1 point per daily win; **3 points on Sunday** (`dayOfWeek === 0`). Win = 1st place of the day.
-- **Daily ordering:** `totalTime > 0` before `0`; then lowest time; tie → name (`localeCompare`). Zero-time players alphabetical.
+- **Daily ordering** (`sortDailyResults`, single source for every podium and stats): `totalTime > 0` before `0`; then lowest time; same time → weekly tie-break: whoever missed a played day in the window loses, then lowest average `totalTime` in the window; then name (`localeCompare`). Window = days of the same week before the tied day; on Monday, the whole previous week. Zero-time players alphabetical.
 - **Daily podium** (`calculateDailyPodium`): `null` when there is no data or every time is 0.
 - **Weekly / monthly tie-break:** `wins` ↓ → `gamesPlayed` ↓ → `totalTime` (sum of all days with time > 0) ↑ → name. Keep weekly and monthly in parity.
 - **Week** = Monday to Sunday. **Month** = scores whose `date` falls in the selected month (parse anchored at `T12:00:00Z`).
