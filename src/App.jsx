@@ -181,7 +181,7 @@ export default function App() {
 
   const dailyPodium = useMemo(() => {
     const dayScore = scores[dateString];
-    return calculateDailyPodium(dayScore);
+    return calculateDailyPodium(dayScore, scores);
   }, [scores, dateString]);
 
   const weeklyPodium = useMemo(() => {
@@ -234,7 +234,7 @@ export default function App() {
             >
               <PlayerSetupModal onSetupComplete={handlePlayerSetup} />
             </Suspense>
-            <div className="fixed bottom-0 left-0 right-0 z-[60]">
+            <div className="fixed bottom-0 left-0 right-0 z-60">
               <AppFooter variant="overlay" />
             </div>
           </>

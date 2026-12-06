@@ -359,6 +359,7 @@ queens_puzzle/
 ### **Critérios de Desempate:**
 
 - **Pódio Diário:** Tempo menor primeiro, jogadores com zero ficam por último
+- **Empate de tempo no dia:** vence quem não perdeu nenhum dia da semana; depois, a menor média de tempo da semana até o dia anterior (na segunda-feira, a semana anterior). Vale para o ponto do dia e para todas as posições
 - **Pódio Semanal/Mensal:** Tempo total de **TODOS os dias** (menor primeiro)
 - **Último critério:** Ordem alfabética
 

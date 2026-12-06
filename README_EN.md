@@ -359,6 +359,7 @@ queens_puzzle/
 ### **Tiebreaker Criteria:**
 
 - **Daily Podium:** Lowest time first, zero-time players last
+- **Same time on a day:** whoever missed no day of the week wins; then the lowest average time of the week up to the previous day (on Monday, the previous week). Applies to the daily point and to every position
 - **Weekly/Monthly Podium:** Total time from **ALL days** (lowest first)
 - **Last criterion:** Alphabetical order
 
