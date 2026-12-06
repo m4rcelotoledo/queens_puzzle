@@ -1,11 +1,10 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import App from './App.jsx';
-import { useAuth } from './hooks/useAuth';
-import { useGameData } from './hooks/useGameData';
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import App from "./App.jsx";
+import { useAuth } from "./hooks/useAuth";
+import { useGameData } from "./hooks/useGameData";
 
-vi.mock('sonner', () => ({
+vi.mock("sonner", () => ({
   Toaster: () => <div data-testid="global-toaster" />,
   toast: {
     success: vi.fn(),
@@ -14,17 +13,17 @@ vi.mock('sonner', () => ({
   },
 }));
 
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
-vi.mock('./utils/sfx', () => ({
+vi.mock("./utils/sfx", () => ({
   playSuccessSound: vi.fn(),
 }));
 
-vi.mock('./utils/scheduleIdleTask', () => ({
+vi.mock("./utils/scheduleIdleTask", () => ({
   scheduleIdleTask: (fn) => fn(),
 }));
 
-vi.mock('framer-motion', () => {
+vi.mock("framer-motion", () => {
   // Strip motion-only props so React does not forward them to DOM nodes
   const Passthrough = ({
     children,
@@ -35,29 +34,27 @@ vi.mock('framer-motion', () => {
     whileHover,
     whileTap,
     ...rest
-  }) => (
-    <div {...rest}>{children}</div>
-  );
+  }) => <div {...rest}>{children}</div>;
   return {
     m: new Proxy(
       {},
       {
         get: () => Passthrough,
-      }
+      },
     ),
     AnimatePresence: ({ children }) => <>{children}</>,
   };
 });
 
-vi.mock('./hooks/useAuth', () => ({
+vi.mock("./hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock('./hooks/useGameData', () => ({
+vi.mock("./hooks/useGameData", () => ({
   useGameData: vi.fn(),
 }));
 
-vi.mock('./hooks/useTheme', () => {
+vi.mock("./hooks/useTheme", () => {
   const setIsDarkMode = vi.fn();
   return {
     useTheme: vi.fn(() => [false, setIsDarkMode]),
@@ -78,14 +75,14 @@ const defaultAuth = () => ({
   user: null,
   authError: null,
   isAllowed: false,
-  appStatus: 'LOGIN',
+  appStatus: "LOGIN",
   setAppStatus,
   handleLogin: vi.fn(),
   handleLogout: vi.fn(),
   firebaseAppRef: { current: {} },
 });
 
-describe('App', () => {
+describe("App", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
@@ -97,121 +94,131 @@ describe('App', () => {
     useGameData.mockImplementation(() => gameData);
   });
 
-  test('renders login when appStatus is LOGIN and there is no user', () => {
+  test("renders login when appStatus is LOGIN and there is no user", () => {
     render(<App />);
-    expect(screen.getByRole('button', { name: /Entrar com Google/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Entrar com Google/i }),
+    ).toBeInTheDocument();
   });
 
-  test('shows loading while auth is resolving', () => {
+  test("shows loading while auth is resolving", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      appStatus: 'LOADING_AUTH',
+      appStatus: "LOADING_AUTH",
     }));
     render(<App />);
     expect(screen.getByText(/Verificando autenticação/i)).toBeInTheDocument();
   });
 
-  test('shows loading while data is loading', () => {
+  test("shows loading while data is loading", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/u.png', displayName: 'U' },
-      appStatus: 'LOADING_DATA',
+      user: { photoURL: "https://example.com/u.png", displayName: "U" },
+      appStatus: "LOADING_DATA",
     }));
     render(<App />);
     expect(screen.getByText(/Carregando dados/i)).toBeInTheDocument();
   });
 
-  test('mounts global Toaster so notifications work during loading states', () => {
+  test("mounts global Toaster so notifications work during loading states", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/u.png', displayName: 'U' },
-      appStatus: 'LOADING_DATA',
+      user: { photoURL: "https://example.com/u.png", displayName: "U" },
+      appStatus: "LOADING_DATA",
     }));
     render(<App />);
-    expect(screen.getByTestId('global-toaster')).toBeInTheDocument();
+    expect(screen.getByTestId("global-toaster")).toBeInTheDocument();
   });
 
-  test('shows waiting message when admin has not configured players (non-admin)', () => {
+  test("shows waiting message when admin has not configured players (non-admin)", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/guest.png', displayName: 'Guest' },
+      user: { photoURL: "https://example.com/guest.png", displayName: "Guest" },
       isAllowed: false,
-      appStatus: 'WAITING_FOR_SETUP',
+      appStatus: "WAITING_FOR_SETUP",
     }));
     render(<App />);
     expect(
-      screen.getByText(/Aguardando configuração inicial pelo administrador/i)
+      screen.getByText(/Aguardando configuração inicial pelo administrador/i),
     ).toBeInTheDocument();
   });
 
-  test('shows player setup for allowed users when config doc is missing', async () => {
+  test("shows player setup for allowed users when config doc is missing", async () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/a.png', displayName: 'Admin' },
+      user: { photoURL: "https://example.com/a.png", displayName: "Admin" },
       isAllowed: true,
-      appStatus: 'SETUP_PLAYERS',
+      appStatus: "SETUP_PLAYERS",
     }));
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Configure os Jogadores/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: /Configure os Jogadores/i }),
+      ).toBeInTheDocument();
     });
   });
 
-  test('renders main scoreboard when READY with user and players', () => {
+  test("renders main scoreboard when READY with user and players", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/p.png', displayName: 'Alice' },
+      user: { photoURL: "https://example.com/p.png", displayName: "Alice" },
       isAllowed: true,
-      appStatus: 'READY',
+      appStatus: "READY",
     }));
-    gameData.players = ['João', 'Maria'];
+    gameData.players = ["João", "Maria"];
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: /Placar do Puzzle/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Placar do Puzzle/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Registrar Tempos/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Salvar$/i })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Alice' })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Salvar$/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Alice" })).toBeInTheDocument();
   });
 
-  test('shows exploration copy when user is not allowed to edit', () => {
+  test("shows exploration copy when user is not allowed to edit", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/g.png', displayName: 'Guest' },
+      user: { photoURL: "https://example.com/g.png", displayName: "Guest" },
       isAllowed: false,
-      appStatus: 'READY',
+      appStatus: "READY",
     }));
-    gameData.players = ['João'];
+    gameData.players = ["João"];
     render(<App />);
     expect(screen.getByText(/Explorar Datas/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Você está no modo de visualização/i)
+      screen.getByText(/Você está no modo de visualização/i),
     ).toBeInTheDocument();
   });
 
-  test('calls handleLogout when Sair is clicked', () => {
+  test("calls handleLogout when Sair is clicked", () => {
     const handleLogout = vi.fn();
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/b.png', displayName: 'Bob' },
+      user: { photoURL: "https://example.com/b.png", displayName: "Bob" },
       isAllowed: true,
-      appStatus: 'READY',
+      appStatus: "READY",
       handleLogout,
     }));
-    gameData.players = ['A'];
+    gameData.players = ["A"];
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /^Sair$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sair$/i }));
     expect(handleLogout).toHaveBeenCalled();
   });
 
-  test('switches weekly view when Semanal is clicked', () => {
+  test("switches weekly view when Semanal is clicked", () => {
     useAuth.mockImplementation(() => ({
       ...defaultAuth(),
-      user: { photoURL: 'https://example.com/b2.png', displayName: 'Bob' },
+      user: { photoURL: "https://example.com/b2.png", displayName: "Bob" },
       isAllowed: true,
-      appStatus: 'READY',
+      appStatus: "READY",
     }));
-    gameData.players = ['A'];
+    gameData.players = ["A"];
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /^Semanal$/i }));
-    expect(screen.getByRole('heading', { name: /Ranking da Semana/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Semanal$/i }));
+    expect(
+      screen.getByRole("heading", { name: /Ranking da Semana/i }),
+    ).toBeInTheDocument();
   });
 });

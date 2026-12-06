@@ -1,5 +1,4 @@
-import React from 'react';
-import AppBranding from './AppBranding';
+import AppBranding from "./AppBranding";
 
 const LoadingScreen = ({ message, footer, showBranding = true }) => (
   <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex flex-col transition-colors duration-300">
@@ -25,7 +24,14 @@ const LoadingScreen = ({ message, footer, showBranding = true }) => (
             aria-hidden="true"
             focusable="false"
           >
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
             <path
               className="opacity-75"
               fill="currentColor"

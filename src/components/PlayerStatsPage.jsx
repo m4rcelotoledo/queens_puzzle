@@ -1,6 +1,14 @@
-import React from 'react';
-import { m } from 'framer-motion';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { m } from "framer-motion";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
 
 // This component displays a statistic card with title, value, and unit.
 const StatCard = ({ title, value, unit }) => (
@@ -27,8 +35,13 @@ const PlayerStatsPage = ({ stats, onBack }) => {
       className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg"
     >
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100">{stats.name} - Estatísticas</h2>
-        <button onClick={onBack} className="bg-gray-200 dark:bg-gray-600 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-500">
+        <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100">
+          {stats.name} - Estatísticas
+        </h2>
+        <button
+          onClick={onBack}
+          className="bg-gray-200 dark:bg-gray-600 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-500"
+        >
           &larr; Voltar
         </button>
       </div>
@@ -40,8 +53,10 @@ const PlayerStatsPage = ({ stats, onBack }) => {
         <StatCard title="Tempo Médio" value={stats.avgTime} unit="seg" />
       </div>
 
-      <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Evolução do Tempo</h3>
-      <div style={{ width: '100%', height: 300 }}>
+      <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">
+        Evolução do Tempo
+      </h3>
+      <div style={{ width: "100%", height: 300 }}>
         <ResponsiveContainer>
           <LineChart
             data={stats.timeHistory}
@@ -51,11 +66,21 @@ const PlayerStatsPage = ({ stats, onBack }) => {
             <XAxis dataKey="date" stroke="#A0AEC0" />
             <YAxis stroke="#A0AEC0" />
             <Tooltip
-              contentStyle={{ backgroundColor: '#2D3748', border: 'none', borderRadius: '0.5rem' }}
-              labelStyle={{ color: '#E2E8F0' }}
+              contentStyle={{
+                backgroundColor: "#2D3748",
+                border: "none",
+                borderRadius: "0.5rem",
+              }}
+              labelStyle={{ color: "#E2E8F0" }}
             />
             <Legend />
-            <Line type="monotone" dataKey="time" name="Tempo (seg)" stroke="#8884d8" strokeWidth={2} />
+            <Line
+              type="monotone"
+              dataKey="time"
+              name="Tempo (seg)"
+              stroke="#8884d8"
+              strokeWidth={2}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
