@@ -43,8 +43,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // Fewer legacy polyfills in the bundle; targets evergreen browsers
-      target: "es2020",
+      // Target: Vite default "baseline-widely-available" (evergreen browsers, fewer polyfills).
       rollupOptions: {
         output: {
           // Split heavy vendors so no single chunk exceeds the default warning threshold;

@@ -22,7 +22,6 @@ ignore:
   # Configuration files
   - "vite.config.js"
   - "postcss.config.js"
-  - "tailwind.config.js"
   - "eslint.config.js"
 
   # Cloud Functions (own package, tested separately)
