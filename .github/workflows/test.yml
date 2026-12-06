@@ -36,6 +36,9 @@ jobs:
       - name: Run unit tests
         run: npm run test:ci
 
+      - name: Run Cloud Functions tests
+        run: npm ci --prefix functions && npm test --prefix functions
+
       - name: Upload coverage to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v5

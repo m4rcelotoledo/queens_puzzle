@@ -190,16 +190,29 @@ const weight = dayScore.dayOfWeek === 0 ? 3 : 1;
 
 **setAllowedUserClaim**
 
-```javascript
-// Função para definir claims customizados
-// Permite controle granular de permissões
-exports.setAllowedUserClaim = onRequest(
-  { region: "southamerica-east1" },
-  async (req, res) => {
-    // Validação e definição de claims
-  },
-);
+Concede o custom claim `isAllowed` a um usuário pelo e-mail. Fica em `functions/setAllowedUserClaim.js` (testes em `setAllowedUserClaim.test.js`, rodados com `npm test --prefix functions`).
+
+- **Só admins:** a requisição precisa de `Authorization: Bearer <ID token>`. O token é validado com `verifyIdToken` e o chamador precisa ter o claim `admin === true` **ou** um e-mail verificado listado no parâmetro `ADMIN_EMAILS`.
+- **Respostas:** `401` sem token ou com token inválido, `403` se não for admin, `400` sem `email`, `404` se o usuário não existir, `500` genérico (o detalhe vai só para o log).
+- **Claims existentes são preservados** (ex.: `admin`), apenas `isAllowed: true` é adicionado.
+- **Sem CORS:** a função é chamada pelo terminal, não por páginas web.
+
+Configuração do parâmetro (o CLI pergunta no primeiro deploy, ou defina em `functions/.env.<projectId>`):
+
+```bash
+ADMIN_EMAILS=admin@exemplo.com,outro@exemplo.com
 ```
+
+Uso, com o ID token do admin logado no app (DevTools → Application → IndexedDB → `firebaseLocalStorageDb` → `stsTokenManager.accessToken`; expira em 1 hora):
+
+```bash
+curl -X POST "https://southamerica-east1-<projectId>.cloudfunctions.net/setAllowedUserClaim" \
+  -H "Authorization: Bearer $ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"email": "jogador@exemplo.com"}'
+```
+
+O usuário precisa sair e entrar de novo (ou aguardar a renovação do token) para o claim valer no app.
 
 ## 🔒 Sistema de Segurança
 

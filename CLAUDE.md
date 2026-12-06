@@ -33,6 +33,7 @@ npm run test:watch     # Vitest watch mode
 npm run test:coverage  # Vitest with coverage (thresholds enforced)
 npm run test:ci        # What CI runs
 npm audit              # Must stay at 0 vulnerabilities (also inside functions/)
+npm test --prefix functions  # Cloud Functions unit tests (node:test)
 ```
 
 ## Project Structure
@@ -45,7 +46,7 @@ src/
   App.jsx       # Root component
   main.jsx      # Entry point (Firebase init, PWA)
   setupVitest.js# Global test setup: Firebase mocks, matchMedia, jsdom polyfills
-functions/      # Cloud Function setAllowedUserClaim (own package.json / lockfile)
+functions/      # Cloud Function setAllowedUserClaim (admin-only; own package.json / lockfile, node:test)
 docs/           # Technical docs (pt-BR)
 ```
 

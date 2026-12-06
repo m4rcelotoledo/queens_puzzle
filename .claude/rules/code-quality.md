@@ -34,7 +34,7 @@ paths:
 - Wrap async Firebase calls (`setDoc`, `signInWithPopup`, `getIdTokenResult`, ...) in try/catch and give user feedback via `toast.error('...')` in pt-BR; log technical detail with `console.error`.
 - Never trust the client for authorization: permissions are enforced by the `isAllowed` claim + Firestore rules; UI checks are only UX.
 - Never commit secrets: config comes from `VITE_FIREBASE_*` env vars (`.env.local`, git-ignored).
-- Cloud Functions (`functions/`): verify the caller's ID token and claims before any privileged action, restrict CORS to known origins, use `firebase-functions/logger`, and never return raw `error.message` to the client.
+- Cloud Functions (`functions/`): verify the caller's ID token and claims before any privileged action, send no CORS headers unless a browser page really calls the function (then only known origins), use `firebase-functions/logger`, and never return raw `error.message` to the client.
 
 ## 5. UI / UX and accessibility
 
